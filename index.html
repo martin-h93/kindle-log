@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#090e17">
-    <title>kindle.nartim.de</title>
+    <title>Mi Biblioteca 📖 · Kindle &amp; Bücher</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
         @keyframes lavaGradient1 { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
@@ -118,7 +118,20 @@
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
             gap: 10px;
+            margin-bottom: 10px;
+        }
+        .search-pager {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
             margin-bottom: 18px;
+            flex-wrap: wrap;
+        }
+        .search-pager button {
+            padding: 7px 12px;
+            font-size: 13px;
+            border-radius: 10px;
         }
         .hit-card {
             display: flex;
@@ -233,6 +246,11 @@
                     <button type="button" class="btn-ghost" id="searchBtn">Suchen</button>
                 </div>
                 <div class="search-results" id="searchResults"></div>
+                <div class="search-pager" id="searchPager" style="display:none;">
+                    <button type="button" class="btn-ghost" id="prevPageBtn">Zurück</button>
+                    <span class="book-meta" id="searchPageInfo"></span>
+                    <button type="button" class="btn-ghost" id="nextPageBtn">Weiter</button>
+                </div>
 
                 <form id="bookForm" class="form-grid">
                     <div>
@@ -253,7 +271,7 @@
                     </div>
                     <div>
                         <label for="bookNote">Notiz / Wunschhinweis</label>
-                        <input type="text" id="bookNote" placeholder="z. B. Band 2, gerne bald">
+                        <input type="text" id="bookNote" placeholder="z. B. en español por favor">
                     </div>
                     <input type="hidden" id="bookCoverId">
                     <div class="form-full">
@@ -287,6 +305,7 @@
         const WORKER_URL = "https://kindle-log-worker.martinhoelters93.workers.dev";
         const TOKEN_KEY = "kindle_nartim_token";
         const AUTO_REFRESH_MS = 30000;
+        const SEARCH_LIMIT = 6;
 
         let currentToken = localStorage.getItem(TOKEN_KEY) || "";
         let currentRole = "mama";
@@ -295,12 +314,20 @@
         let autoRefreshTimer = null;
         let isRefreshing = false;
 
+        let lastSearchQuery = "";
+        let currentSearchPage = 1;
+        let totalSearchPages = 1;
+
         const loginView = document.getElementById("loginView");
         const appView = document.getElementById("appView");
         const loginForm = document.getElementById("loginForm");
         const loginError = document.getElementById("loginError");
         const bookListEl = document.getElementById("bookList");
         const refreshBtn = document.getElementById("refreshBtn");
+        const searchPager = document.getElementById("searchPager");
+        const prevPageBtn = document.getElementById("prevPageBtn");
+        const nextPageBtn = document.getElementById("nextPageBtn");
+        const searchPageInfo = document.getElementById("searchPageInfo");
 
         function escapeHtml(str) {
             return String(str || "").replace(/[&<>"']/g, (m) => ({
@@ -495,6 +522,72 @@
             }
         }
 
+        function updateSearchPager() {
+            if (!lastSearchQuery || totalSearchPages <= 1) {
+                searchPager.style.display = "none";
+                return;
+            }
+            searchPager.style.display = "flex";
+            searchPageInfo.textContent = `Seite ${currentSearchPage} von ${totalSearchPages}`;
+            prevPageBtn.disabled = currentSearchPage <= 1;
+            nextPageBtn.disabled = currentSearchPage >= totalSearchPages;
+        }
+
+        async function runBookSearch(query, page = 1) {
+            const box = document.getElementById("searchResults");
+            const q = String(query || "").trim();
+            if (!q) return;
+
+            lastSearchQuery = q;
+            currentSearchPage = page;
+            searchPager.style.display = "none";
+            box.innerHTML = `<div class="book-meta">Suche bei Open Library (Seite ${page})...</div>`;
+
+            try {
+                const url = `https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=${SEARCH_LIMIT}&page=${page}`;
+                const res = await fetch(url);
+                const json = await res.json();
+                const docs = json.docs || [];
+                const numFound = Number(json.numFound || 0);
+                totalSearchPages = numFound > 0 ? Math.max(1, Math.ceil(numFound / SEARCH_LIMIT)) : (docs.length === SEARCH_LIMIT ? page + 1 : page);
+
+                if (!docs.length) {
+                    box.innerHTML = `<div class="book-meta">Keine Treffer auf dieser Seite – du kannst das Buch unten manuell eintragen.</div>`;
+                    updateSearchPager();
+                    return;
+                }
+
+                box.innerHTML = "";
+                docs.forEach((d) => {
+                    const author = (d.author_name && d.author_name[0]) || "";
+                    const coverId = d.cover_i || "";
+                    const btn = document.createElement("button");
+                    btn.type = "button";
+                    btn.className = "hit-card";
+                    btn.innerHTML = `
+                        ${renderCover(coverId, d.title)}
+                        <div>
+                            <div style="font-size:13px;font-weight:600;">${escapeHtml(d.title)}</div>
+                            <div class="book-meta">${escapeHtml(author || "Unbekannt")} ${d.first_publish_year ? `(${d.first_publish_year})` : ""}</div>
+                        </div>
+                    `;
+                    btn.addEventListener("click", () => {
+                        document.getElementById("bookTitle").value = d.title || "";
+                        document.getElementById("bookAuthor").value = author;
+                        document.getElementById("bookCoverId").value = coverId;
+                        box.innerHTML = `<div class="msg ok">Übernommen – unten speichern klicken.</div>`;
+                        searchPager.style.display = "none";
+                    });
+                    box.appendChild(btn);
+                });
+
+                updateSearchPager();
+            } catch {
+                box.innerHTML = `<div class="msg err">Suche fehlgeschlagen. Manuelle Eingabe unten ist weiterhin möglich.</div>`;
+                searchPager.style.display = "none";
+            }
+        }
+
         loginForm.addEventListener("submit", async (e) => {
             e.preventDefault();
             loginError.textContent = "";
@@ -527,43 +620,27 @@
             }
         });
 
-        document.getElementById("searchBtn").addEventListener("click", async () => {
-            const q = document.getElementById("searchQuery").value.trim();
-            const box = document.getElementById("searchResults");
-            if (!q) return;
-            box.innerHTML = `<div class="book-meta">Suche bei Open Library...</div>`;
-            try {
-                const res = await fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=6`);
-                const json = await res.json();
-                const docs = json.docs || [];
-                if (!docs.length) {
-                    box.innerHTML = `<div class="book-meta">Keine Treffer gefunden – du kannst das Buch unten manuell eintragen.</div>`;
-                    return;
-                }
-                box.innerHTML = "";
-                docs.forEach((d) => {
-                    const author = (d.author_name && d.author_name[0]) || "";
-                    const coverId = d.cover_i || "";
-                    const btn = document.createElement("button");
-                    btn.type = "button";
-                    btn.className = "hit-card";
-                    btn.innerHTML = `
-                        ${renderCover(coverId, d.title)}
-                        <div>
-                            <div style="font-size:13px;font-weight:600;">${escapeHtml(d.title)}</div>
-                            <div class="book-meta">${escapeHtml(author || "Unbekannt")} ${d.first_publish_year ? `(${d.first_publish_year})` : ""}</div>
-                        </div>
-                    `;
-                    btn.addEventListener("click", () => {
-                        document.getElementById("bookTitle").value = d.title || "";
-                        document.getElementById("bookAuthor").value = author;
-                        document.getElementById("bookCoverId").value = coverId;
-                        box.innerHTML = `<div class="msg ok">Übernommen – unten speichern klicken.</div>`;
-                    });
-                    box.appendChild(btn);
-                });
-            } catch {
-                box.innerHTML = `<div class="msg err">Suche fehlgeschlagen. Manuelle Eingabe unten ist weiterhin möglich.</div>`;
+        document.getElementById("searchBtn").addEventListener("click", () => {
+            const q = document.getElementById("searchQuery").value;
+            runBookSearch(q, 1);
+        });
+
+        document.getElementById("searchQuery").addEventListener("keydown", (e) => {
+            if (e.key === "Enter") {
+                e.preventDefault();
+                runBookSearch(e.target.value, 1);
+            }
+        });
+
+        prevPageBtn.addEventListener("click", () => {
+            if (currentSearchPage > 1) {
+                runBookSearch(lastSearchQuery, currentSearchPage - 1);
+            }
+        });
+
+        nextPageBtn.addEventListener("click", () => {
+            if (currentSearchPage < totalSearchPages) {
+                runBookSearch(lastSearchQuery, currentSearchPage + 1);
             }
         });
 
@@ -623,4 +700,3 @@
     </script>
 </body>
 </html>
-```[cite: 4]
