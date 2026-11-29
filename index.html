@@ -286,17 +286,21 @@
     <script>
         const WORKER_URL = "https://kindle-log-worker.martinhoelters93.workers.dev";
         const TOKEN_KEY = "kindle_nartim_token";
+        const AUTO_REFRESH_MS = 30000;
 
         let currentToken = localStorage.getItem(TOKEN_KEY) || "";
         let currentRole = "mama";
         let books = [];
         let activeFilter = "all";
+        let autoRefreshTimer = null;
+        let isRefreshing = false;
 
         const loginView = document.getElementById("loginView");
         const appView = document.getElementById("appView");
         const loginForm = document.getElementById("loginForm");
         const loginError = document.getElementById("loginError");
         const bookListEl = document.getElementById("bookList");
+        const refreshBtn = document.getElementById("refreshBtn");
 
         function escapeHtml(str) {
             return String(str || "").replace(/[&<>"']/g, (m) => ({
@@ -430,6 +434,13 @@
             }
         };
 
+        function isUserEditing() {
+            const el = document.activeElement;
+            if (!el) return false;
+            const tag = el.tagName;
+            return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el.isContentEditable;
+        }
+
         async function loadApp() {
             const data = await api();
             currentRole = data.role || "mama";
@@ -443,6 +454,47 @@
             renderBooks();
         }
 
+        async function refreshBooks({ silent = false } = {}) {
+            if (!currentToken || isRefreshing) return;
+            if (silent && (document.hidden || appView.style.display === "none" || isUserEditing())) {
+                return;
+            }
+
+            isRefreshing = true;
+            if (!silent) {
+                refreshBtn.disabled = true;
+                refreshBtn.textContent = "Aktualisiere...";
+            }
+
+            try {
+                await loadApp();
+            } catch (err) {
+                if (!silent) {
+                    throw err;
+                }
+            } finally {
+                isRefreshing = false;
+                if (!silent) {
+                    refreshBtn.disabled = false;
+                    refreshBtn.textContent = "Aktualisieren";
+                }
+            }
+        }
+
+        function startAutoRefresh() {
+            stopAutoRefresh();
+            autoRefreshTimer = setInterval(() => {
+                refreshBooks({ silent: true });
+            }, AUTO_REFRESH_MS);
+        }
+
+        function stopAutoRefresh() {
+            if (autoRefreshTimer) {
+                clearInterval(autoRefreshTimer);
+                autoRefreshTimer = null;
+            }
+        }
+
         loginForm.addEventListener("submit", async (e) => {
             e.preventDefault();
             loginError.textContent = "";
@@ -450,13 +502,16 @@
             try {
                 localStorage.setItem(TOKEN_KEY, currentToken);
                 await loadApp();
+                startAutoRefresh();
             } catch {
+                stopAutoRefresh();
                 localStorage.removeItem(TOKEN_KEY);
                 loginError.textContent = "Token ungültig oder Verbindung fehlgeschlagen.";
             }
         });
 
         document.getElementById("logoutBtn").addEventListener("click", () => {
+            stopAutoRefresh();
             localStorage.removeItem(TOKEN_KEY);
             currentToken = "";
             appView.style.display = "none";
@@ -464,7 +519,13 @@
             document.getElementById("tokenInput").value = "";
         });
 
-        document.getElementById("refreshBtn").addEventListener("click", loadApp);
+        refreshBtn.addEventListener("click", async () => {
+            try {
+                await refreshBooks({ silent: false });
+            } catch {
+                alert("Aktualisieren fehlgeschlagen.");
+            }
+        });
 
         document.getElementById("searchBtn").addEventListener("click", async () => {
             const q = document.getElementById("searchQuery").value.trim();
@@ -551,11 +612,15 @@
         });
 
         if (currentToken) {
-            loadApp().catch(() => {
-                localStorage.removeItem(TOKEN_KEY);
-                loginView.style.display = "block";
-            });
+            loadApp()
+                .then(() => startAutoRefresh())
+                .catch(() => {
+                    stopAutoRefresh();
+                    localStorage.removeItem(TOKEN_KEY);
+                    loginView.style.display = "block";
+                });
         }
     </script>
 </body>
 </html>
+```[cite: 4]
