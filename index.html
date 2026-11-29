@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#090e17">
+    <title>kindle.nartim.de</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        @keyframes lavaGradient1 { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+        @keyframes idleBlink { 0%, 50% { opacity: 1; } 51%, 100% { opacity: 0; } }
+
+        body {
+            min-height: 100vh;
+            min-height: 100dvh;
+            background: linear-gradient(-45deg, #090e17, #150917, #1f0b18, #130e21, #0a171c, #071217);
+            background-size: 250% 250%;
+            animation: lavaGradient1 32s ease infinite;
+            color: rgba(255, 255, 255, 0.92);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 32px 16px 64px;
+        }
+        .shell {
+            width: 100%;
+            max-width: 780px;
+            background: rgba(10, 12, 18, 0.88);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 24px;
+            padding: 28px;
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+        .term-tag {
+            font-family: monospace, monospace;
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.42);
+            margin-bottom: 10px;
+        }
+        .term-cursor { animation: idleBlink 1s steps(1) infinite; }
+        .top-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        h1 { font-size: 21px; font-weight: 600; }
+        .sub { font-size: 14px; color: rgba(255, 255, 255, 0.62); line-height: 1.5; margin-bottom: 20px; }
+
+        label {
+            display: block;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: rgba(255, 255, 255, 0.55);
+            margin-bottom: 7px;
+        }
+        input[type="text"], input[type="password"], select {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 12px;
+            color: #fff;
+            font-family: inherit;
+            font-size: 15px;
+            padding: 11px 14px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        input:focus, select:focus { border-color: rgba(255, 255, 255, 0.4); }
+        option { background: #0f121a; color: #fff; }
+
+        button {
+            border: none;
+            border-radius: 12px;
+            background: #fff;
+            color: #090e17;
+            font-size: 14px;
+            font-weight: 600;
+            padding: 11px 16px;
+            cursor: pointer;
+            transition: opacity 0.2s, transform 0.12s ease;
+        }
+        button:active:not(:disabled) { transform: scale(0.985); }
+        button:disabled { opacity: 0.45; cursor: not-allowed; }
+        .btn-ghost {
+            background: rgba(255, 255, 255, 0.08);
+            color: rgba(255, 255, 255, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .btn-danger {
+            background: rgba(255, 59, 48, 0.15);
+            color: #ff6961;
+            border: 1px solid rgba(255, 59, 48, 0.28);
+        }
+
+        .login-box { max-width: 400px; margin: 12px auto; }
+        .login-box input { margin-bottom: 14px; }
+        .login-box button { width: 100%; padding: 13px; }
+
+        #appView { display: none; }
+        .section {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            border-radius: 18px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .section-title { font-size: 15px; font-weight: 600; margin-bottom: 14px; }
+
+        .search-row { display: flex; gap: 10px; margin-bottom: 14px; }
+        .search-results {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+        .hit-card {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            border-radius: 12px;
+            padding: 9px;
+            cursor: pointer;
+            text-align: left;
+            color: inherit;
+        }
+        .hit-card:hover { border-color: rgba(255, 255, 255, 0.3); }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        .form-full { grid-column: 1 / -1; }
+        @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
+
+        .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+        .filter-btn.active { background: #fff; color: #090e17; }
+
+        .book-list { display: flex; flex-direction: column; gap: 10px; }
+        .book-item {
+            display: flex;
+            gap: 14px;
+            align-items: flex-start;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            border-radius: 14px;
+            padding: 13px;
+        }
+        .cover-thumb {
+            width: 44px;
+            height: 64px;
+            border-radius: 7px;
+            object-fit: cover;
+            flex-shrink: 0;
+            background: rgba(255, 255, 255, 0.06);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            color: rgba(255, 255, 255, 0.35);
+        }
+        .book-body { flex: 1; min-width: 0; }
+        .book-title { font-size: 15px; font-weight: 600; }
+        .book-meta { font-size: 13px; color: rgba(255, 255, 255, 0.6); margin-top: 2px; }
+        .book-note { font-size: 13px; color: rgba(255, 255, 255, 0.78); margin-top: 6px; }
+        .book-actions { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
+        .book-actions button, .book-actions select {
+            padding: 6px 10px;
+            font-size: 12px;
+            border-radius: 9px;
+            width: auto;
+        }
+
+        .badge {
+            display: inline-block;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 3px 8px;
+            border-radius: 999px;
+            margin-left: 8px;
+            vertical-align: middle;
+        }
+        .b-wish { background: rgba(255, 159, 10, 0.16); color: #ff9f0a; }
+        .b-kindle { background: rgba(52, 199, 89, 0.16); color: #34c759; }
+        .b-read { background: rgba(142, 142, 147, 0.2); color: rgba(255, 255, 255, 0.72); }
+
+        .msg { font-size: 13px; margin-top: 10px; }
+        .msg.err { color: #ff6961; }
+        .msg.ok { color: #34c759; }
+    </style>
+</head>
+<body>
+    <div class="shell">
+        <div class="term-tag">martin@nartim:~/kindle$ <span class="term-cursor">_</span></div>
+
+        <div id="loginView" class="login-box">
+            <h1>Bücherlog &amp; Kindle-Wünsche</h1>
+            <p class="sub">Bitte Token eingeben, um Zugriff auf Liste und Log zu erhalten.</p>
+            <form id="loginForm">
+                <label for="tokenInput">Zugangs-Token</label>
+                <input type="password" id="tokenInput" placeholder="Token eingeben" required>
+                <button type="submit">Anmelden</button>
+                <div class="msg err" id="loginError"></div>
+            </form>
+        </div>
+
+        <div id="appView">
+            <div class="top-row">
+                <div>
+                    <h1>Kindle-Wünsche &amp; Bücherlog</h1>
+                    <div class="book-meta" id="roleLabel"></div>
+                </div>
+                <div style="display:flex;gap:8px;">
+                    <button type="button" class="btn-ghost" id="refreshBtn">Aktualisieren</button>
+                    <button type="button" class="btn-ghost" id="logoutBtn">Ausloggen</button>
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-title">Buch suchen oder eintragen</div>
+                <div class="search-row">
+                    <input type="text" id="searchQuery" placeholder="Titel oder Autor bei Open Library suchen...">
+                    <button type="button" class="btn-ghost" id="searchBtn">Suchen</button>
+                </div>
+                <div class="search-results" id="searchResults"></div>
+
+                <form id="bookForm" class="form-grid">
+                    <div>
+                        <label for="bookTitle">Titel *</label>
+                        <input type="text" id="bookTitle" required placeholder="Buchtitel">
+                    </div>
+                    <div>
+                        <label for="bookAuthor">Autor</label>
+                        <input type="text" id="bookAuthor" placeholder="Autor">
+                    </div>
+                    <div>
+                        <label for="bookStatus">Status</label>
+                        <select id="bookStatus">
+                            <option value="wish">Wunsch (für Kindle)</option>
+                            <option value="kindle">Auf dem Kindle</option>
+                            <option value="read">Bereits gelesen</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="bookNote">Notiz / Wunschhinweis</label>
+                        <input type="text" id="bookNote" placeholder="z. B. Band 2, gerne bald">
+                    </div>
+                    <input type="hidden" id="bookCoverId">
+                    <div class="form-full">
+                        <button type="submit" id="saveBookBtn">Eintrag speichern</button>
+                        <div class="msg" id="formMsg"></div>
+                    </div>
+                </form>
+            </div>
+
+            <div class="section">
+                <div class="top-row" style="margin-bottom:12px;">
+                    <div class="section-title" style="margin-bottom:0;">Bücherlog</div>
+                    <div id="adminControls" style="display:none;gap:8px;">
+                        <button type="button" class="btn-ghost" id="cleanupReadBtn">Gelesene bereinigen</button>
+                    </div>
+                </div>
+
+                <div class="filters">
+                    <button type="button" class="btn-ghost filter-btn active" data-filter="all">Alle</button>
+                    <button type="button" class="btn-ghost filter-btn" data-filter="wish">Wünsche</button>
+                    <button type="button" class="btn-ghost filter-btn" data-filter="kindle">Auf dem Kindle</button>
+                    <button type="button" class="btn-ghost filter-btn" data-filter="read">Gelesen</button>
+                </div>
+
+                <div class="book-list" id="bookList"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const WORKER_URL = "https://DEIN-WORKER-NAME.workers.dev";
+        const TOKEN_KEY = "kindle_nartim_token";
+
+        let currentToken = localStorage.getItem(TOKEN_KEY) || "";
+        let currentRole = "mama";
+        let books = [];
+        let activeFilter = "all";
+
+        const loginView = document.getElementById("loginView");
+        const appView = document.getElementById("appView");
+        const loginForm = document.getElementById("loginForm");
+        const loginError = document.getElementById("loginError");
+        const bookListEl = document.getElementById("bookList");
+
+        function escapeHtml(str) {
+            return String(str || "").replace(/[&<>"']/g, (m) => ({
+                "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+            }[m]));
+        }
+
+        async function api(payload = null) {
+            const opts = {
+                headers: {
+                    "Authorization": `Bearer ${currentToken}`,
+                    "Content-Type": "application/json",
+                },
+            };
+            if (payload) {
+                opts.method = "POST";
+                opts.body = JSON.stringify(payload);
+            }
+            const res = await fetch(WORKER_URL, opts);
+            if (res.status === 401) {
+                throw new Error("UNAUTHORIZED");
+            }
+            const data = await res.json();
+            if (!res.ok) {
+                throw new Error(data.error || "API_ERROR");
+            }
+            return data;
+        }
+
+        function renderCover(coverId, title) {
+            if (coverId) {
+                const url = `https://covers.openlibrary.org/b/id/${encodeURIComponent(coverId)}-M.jpg`;
+                return `<img class="cover-thumb" src="${url}" alt="${escapeHtml(title)}" onerror="this.outerHTML='<div class=cover-thumb>📖</div>'">`;
+            }
+            return `<div class="cover-thumb">📖</div>`;
+        }
+
+        function renderBadge(book) {
+            if (book.status === "kindle") {
+                const extra = book.kindleDate ? ` (${escapeHtml(book.kindleDate)})` : "";
+                return `<span class="badge b-kindle">Auf dem Kindle${extra}</span>`;
+            }
+            if (book.status === "read") {
+                return `<span class="badge b-read">Gelesen</span>`;
+            }
+            return `<span class="badge b-wish">Wunsch</span>`;
+        }
+
+        function renderBooks() {
+            const filtered = books.filter((b) => activeFilter === "all" || b.status === activeFilter);
+            if (!filtered.length) {
+                bookListEl.innerHTML = `<div class="book-meta">Keine Einträge in dieser Ansicht.</div>`;
+                return;
+            }
+
+            bookListEl.innerHTML = filtered.map((b) => {
+                const adminEditBtn = currentRole === "admin"
+                    ? `<button type="button" class="btn-ghost" onclick="adminEdit('${escapeHtml(b.id)}')">Bearbeiten</button>`
+                    : "";
+
+                return `
+                    <div class="book-item">
+                        ${renderCover(b.coverId, b.title)}
+                        <div class="book-body">
+                            <div class="book-title">${escapeHtml(b.title)} ${renderBadge(b)}</div>
+                            <div class="book-meta">${escapeHtml(b.author || "Unbekannter Autor")} · hinzugefügt ${escapeHtml((b.createdAt || "").slice(0, 10))}</div>
+                            ${b.note ? `<div class="book-note">${escapeHtml(b.note)}</div>` : ""}
+                            <div class="book-actions">
+                                <select aria-label="Status ändern" onchange="changeStatus('${escapeHtml(b.id)}', this.value)">
+                                    <option value="wish" ${b.status === "wish" ? "selected" : ""}>Wunsch</option>
+                                    <option value="kindle" ${b.status === "kindle" ? "selected" : ""}>Auf dem Kindle</option>
+                                    <option value="read" ${b.status === "read" ? "selected" : ""}>Gelesen</option>
+                                </select>
+                                ${b.status === "wish" ? `<button type="button" class="btn-ghost" onclick="changeStatus('${escapeHtml(b.id)}', 'kindle')">Auf Kindle legen</button>` : ""}
+                                ${adminEditBtn}
+                                <button type="button" class="btn-danger" onclick="deleteBook('${escapeHtml(b.id)}')">Löschen</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        window.changeStatus = async (id, status) => {
+            try {
+                const data = await api({ action: "update_status", id, status });
+                books = data.books || [];
+                renderBooks();
+            } catch (e) {
+                alert("Fehler beim Aktualisieren des Status.");
+            }
+        };
+
+        window.deleteBook = async (id) => {
+            if (!confirm("Eintrag wirklich löschen?")) return;
+            try {
+                const data = await api({ action: "delete", id });
+                books = data.books || [];
+                renderBooks();
+            } catch (e) {
+                alert("Fehler beim Löschen.");
+            }
+        };
+
+        window.adminEdit = async (id) => {
+            const book = books.find((x) => x.id === id);
+            if (!book) return;
+            const title = prompt("Titel anpassen:", book.title);
+            if (title === null) return;
+            const author = prompt("Autor anpassen:", book.author || "");
+            if (author === null) return;
+            const note = prompt("Notiz anpassen:", book.note || "");
+            if (note === null) return;
+            const kindleDate = prompt("Kindle-Datum (YYYY-MM-DD):", book.kindleDate || "");
+            if (kindleDate === null) return;
+
+            try {
+                const data = await api({
+                    action: "edit_book",
+                    id,
+                    title,
+                    author,
+                    note,
+                    kindleDate,
+                    status: book.status,
+                });
+                books = data.books || [];
+                renderBooks();
+            } catch (e) {
+                alert("Fehler beim Speichern.");
+            }
+        };
+
+        async function loadApp() {
+            const data = await api();
+            currentRole = data.role || "mama";
+            books = data.books || [];
+            loginView.style.display = "none";
+            appView.style.display = "block";
+            document.getElementById("roleLabel").textContent =
+                currentRole === "admin" ? "Angemeldet als Admin" : "Angemeldet";
+            document.getElementById("adminControls").style.display =
+                currentRole === "admin" ? "flex" : "none";
+            renderBooks();
+        }
+
+        loginForm.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            loginError.textContent = "";
+            currentToken = document.getElementById("tokenInput").value.trim();
+            try {
+                localStorage.setItem(TOKEN_KEY, currentToken);
+                await loadApp();
+            } catch {
+                localStorage.removeItem(TOKEN_KEY);
+                loginError.textContent = "Token ungültig oder Verbindung fehlgeschlagen.";
+            }
+        });
+
+        document.getElementById("logoutBtn").addEventListener("click", () => {
+            localStorage.removeItem(TOKEN_KEY);
+            currentToken = "";
+            appView.style.display = "none";
+            loginView.style.display = "block";
+            document.getElementById("tokenInput").value = "";
+        });
+
+        document.getElementById("refreshBtn").addEventListener("click", loadApp);
+
+        document.getElementById("searchBtn").addEventListener("click", async () => {
+            const q = document.getElementById("searchQuery").value.trim();
+            const box = document.getElementById("searchResults");
+            if (!q) return;
+            box.innerHTML = `<div class="book-meta">Suche bei Open Library...</div>`;
+            try {
+                const res = await fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=6`);
+                const json = await res.json();
+                const docs = json.docs || [];
+                if (!docs.length) {
+                    box.innerHTML = `<div class="book-meta">Keine Treffer gefunden – du kannst das Buch unten manuell eintragen.</div>`;
+                    return;
+                }
+                box.innerHTML = "";
+                docs.forEach((d) => {
+                    const author = (d.author_name && d.author_name[0]) || "";
+                    const coverId = d.cover_i || "";
+                    const btn = document.createElement("button");
+                    btn.type = "button";
+                    btn.className = "hit-card";
+                    btn.innerHTML = `
+                        ${renderCover(coverId, d.title)}
+                        <div>
+                            <div style="font-size:13px;font-weight:600;">${escapeHtml(d.title)}</div>
+                            <div class="book-meta">${escapeHtml(author || "Unbekannt")} ${d.first_publish_year ? `(${d.first_publish_year})` : ""}</div>
+                        </div>
+                    `;
+                    btn.addEventListener("click", () => {
+                        document.getElementById("bookTitle").value = d.title || "";
+                        document.getElementById("bookAuthor").value = author;
+                        document.getElementById("bookCoverId").value = coverId;
+                        box.innerHTML = `<div class="msg ok">Übernommen – unten speichern klicken.</div>`;
+                    });
+                    box.appendChild(btn);
+                });
+            } catch {
+                box.innerHTML = `<div class="msg err">Suche fehlgeschlagen. Manuelle Eingabe unten ist weiterhin möglich.</div>`;
+            }
+        });
+
+        document.getElementById("bookForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const msg = document.getElementById("formMsg");
+            msg.textContent = "";
+            msg.className = "msg";
+
+            const title = document.getElementById("bookTitle").value.trim();
+            const author = document.getElementById("bookAuthor").value.trim();
+            const status = document.getElementById("bookStatus").value;
+            const note = document.getElementById("bookNote").value.trim();
+            const coverId = document.getElementById("bookCoverId").value.trim();
+
+            try {
+                const data = await api({ action: "add", title, author, status, note, coverId });
+                books = data.books || [];
+                e.target.reset();
+                document.getElementById("bookCoverId").value = "";
+                renderBooks();
+                msg.textContent = status === "wish"
+                    ? "Wunsch gespeichert und an Discord gesendet."
+                    : "Eintrag im Bücherlog gespeichert.";
+                msg.className = "msg ok";
+            } catch {
+                msg.textContent = "Speichern fehlgeschlagen.";
+                msg.className = "msg err";
+            }
+        });
+
+        document.querySelectorAll(".filter-btn").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                document.querySelectorAll(".filter-btn").forEach((b) => b.classList.remove("active"));
+                btn.classList.add("active");
+                activeFilter = btn.dataset.filter;
+                renderBooks();
+            });
+        });
+
+        document.getElementById("cleanupReadBtn").addEventListener("click", async () => {
+            if (!confirm("Alle als 'Gelesen' markierten Bücher aus dem Log entfernen?")) return;
+            const data = await api({ action: "cleanup_read" });
+            books = data.books || [];
+            renderBooks();
+        });
+
+        if (currentToken) {
+            loadApp().catch(() => {
+                localStorage.removeItem(TOKEN_KEY);
+                loginView.style.display = "block";
+            });
+        }
+    </script>
+</body>
+</html>
