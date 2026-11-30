@@ -156,8 +156,25 @@
         .form-full { grid-column: 1 / -1; }
         @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
 
-        .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+        .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
         .filter-btn.active { background: #fff; color: #090e17; }
+
+        .log-controls {
+            display: grid;
+            grid-template-columns: 1fr auto auto;
+            gap: 10px;
+            margin-bottom: 14px;
+            align-items: center;
+        }
+        .log-controls select {
+            width: auto;
+            padding: 9px 12px;
+            font-size: 14px;
+        }
+        @media (max-width: 680px) {
+            .log-controls { grid-template-columns: 1fr; }
+            .log-controls select { width: 100%; }
+        }
 
         .book-list { display: flex; flex-direction: column; gap: 10px; }
         .book-item {
@@ -262,6 +279,10 @@
                         <input type="text" id="bookAuthor" placeholder="Autor">
                     </div>
                     <div>
+                        <label for="bookYear">Erscheinungsjahr</label>
+                        <input type="text" id="bookYear" inputmode="numeric" maxlength="4" placeholder="z. B. 2024">
+                    </div>
+                    <div>
                         <label for="bookStatus">Status</label>
                         <select id="bookStatus">
                             <option value="wish">Wunsch (für Kindle)</option>
@@ -269,7 +290,7 @@
                             <option value="read">Bereits gelesen</option>
                         </select>
                     </div>
-                    <div>
+                    <div class="form-full">
                         <label for="bookNote">Notiz / Wunschhinweis</label>
                         <input type="text" id="bookNote" placeholder="z. B. en español por favor">
                     </div>
@@ -296,6 +317,21 @@
                     <button type="button" class="btn-ghost filter-btn" data-filter="read">Gelesen</button>
                 </div>
 
+                <div class="log-controls">
+                    <input type="text" id="logSearchInput" placeholder="Log durchsuchen (Titel, Autor, Jahr, Notiz)...">
+                    <select id="authorFilterSelect" aria-label="Nach Autor filtern">
+                        <option value="all">Alle Autoren</option>
+                    </select>
+                    <select id="logSortSelect" aria-label="Bücherlog sortieren">
+                        <option value="createdAt_desc">Hinzugefügt am (neu → alt)</option>
+                        <option value="createdAt_asc">Hinzugefügt am (alt → neu)</option>
+                        <option value="title_asc">Name (A → Z)</option>
+                        <option value="title_desc">Name (Z → A)</option>
+                        <option value="year_desc">Jahr (neu → alt)</option>
+                        <option value="year_asc">Jahr (alt → neu)</option>
+                    </select>
+                </div>
+
                 <div class="book-list" id="bookList"></div>
             </div>
         </div>
@@ -311,6 +347,9 @@
         let currentRole = "mama";
         let books = [];
         let activeFilter = "all";
+        let activeAuthorFilter = "all";
+        let logSearchQuery = "";
+        let activeSort = "createdAt_desc";
         let autoRefreshTimer = null;
         let isRefreshing = false;
 
@@ -324,6 +363,9 @@
         const loginError = document.getElementById("loginError");
         const bookListEl = document.getElementById("bookList");
         const refreshBtn = document.getElementById("refreshBtn");
+        const logSearchInput = document.getElementById("logSearchInput");
+        const authorFilterSelect = document.getElementById("authorFilterSelect");
+        const logSortSelect = document.getElementById("logSortSelect");
         const searchPager = document.getElementById("searchPager");
         const prevPageBtn = document.getElementById("prevPageBtn");
         const nextPageBtn = document.getElementById("nextPageBtn");
@@ -376,23 +418,110 @@
             return `<span class="badge b-wish">Wunsch</span>`;
         }
 
+        function syncAuthorFilterOptions() {
+            const authorMap = new Map();
+            let hasUnknownAuthor = false;
+
+            books.forEach((b) => {
+                const raw = String(b.author || "").trim();
+                if (!raw) {
+                    hasUnknownAuthor = true;
+                    return;
+                }
+                const key = raw.toLocaleLowerCase("de");
+                if (!authorMap.has(key)) {
+                    authorMap.set(key, raw);
+                }
+            });
+
+            const sortedAuthors = [...authorMap.values()].sort((a, b) =>
+                a.localeCompare(b, "de", { sensitivity: "base" })
+            );
+
+            const previousValue = activeAuthorFilter;
+            let html = `<option value="all">Alle Autoren</option>`;
+            sortedAuthors.forEach((author) => {
+                html += `<option value="author:${escapeHtml(author)}">${escapeHtml(author)}</option>`;
+            });
+            if (hasUnknownAuthor) {
+                html += `<option value="__unknown__">Unbekannter Autor</option>`;
+            }
+
+            authorFilterSelect.innerHTML = html;
+
+            const optionExists = [...authorFilterSelect.options].some((o) => o.value === previousValue);
+            if (optionExists) {
+                authorFilterSelect.value = previousValue;
+            } else {
+                activeAuthorFilter = "all";
+                authorFilterSelect.value = "all";
+            }
+        }
+
+        function getFilteredAndSortedBooks() {
+            const q = logSearchQuery.trim().toLowerCase();
+            const filtered = books.filter((b) => {
+                if (activeFilter !== "all" && b.status !== activeFilter) return false;
+
+                const bookAuthor = String(b.author || "").trim();
+                if (activeAuthorFilter === "__unknown__" && bookAuthor !== "") return false;
+                if (activeAuthorFilter.startsWith("author:")) {
+                    const selectedAuthor = activeAuthorFilter.slice(7).toLocaleLowerCase("de");
+                    if (bookAuthor.toLocaleLowerCase("de") !== selectedAuthor) return false;
+                }
+
+                if (!q) return true;
+                const haystack = [b.title, b.author, b.year, b.note].filter(Boolean).join(" ").toLowerCase();
+                return haystack.includes(q);
+            });
+
+            const sorted = [...filtered];
+            sorted.sort((a, b) => {
+                if (activeSort === "title_asc" || activeSort === "title_desc") {
+                    const cmp = String(a.title || "").localeCompare(String(b.title || ""), "de", { sensitivity: "base" });
+                    return activeSort === "title_asc" ? cmp : -cmp;
+                }
+                if (activeSort === "year_desc" || activeSort === "year_asc") {
+                    const ya = parseInt(String(a.year || "").replace(/\D/g, ""), 10);
+                    const yb = parseInt(String(b.year || "").replace(/\D/g, ""), 10);
+                    const validA = Number.isFinite(ya);
+                    const validB = Number.isFinite(yb);
+                    if (!validA && !validB) return 0;
+                    if (!validA) return 1;
+                    if (!validB) return -1;
+                    return activeSort === "year_desc" ? yb - ya : ya - yb;
+                }
+                const ta = Date.parse(a.createdAt || "") || 0;
+                const tb = Date.parse(b.createdAt || "") || 0;
+                return activeSort === "createdAt_asc" ? ta - tb : tb - ta;
+            });
+
+            return sorted;
+        }
+
         function renderBooks() {
-            const filtered = books.filter((b) => activeFilter === "all" || b.status === activeFilter);
-            if (!filtered.length) {
-                bookListEl.innerHTML = `<div class="book-meta">Keine Einträge in dieser Ansicht.</div>`;
+            syncAuthorFilterOptions();
+            const visibleBooks = getFilteredAndSortedBooks();
+            if (!visibleBooks.length) {
+                const hasActiveRefinement = logSearchQuery.trim() !== "" || activeAuthorFilter !== "all";
+                const emptyText = hasActiveRefinement
+                    ? "Keine passenden Einträge für Filter, Autor und Suche gefunden."
+                    : "Keine Einträge in dieser Ansicht.";
+                bookListEl.innerHTML = `<div class="book-meta">${escapeHtml(emptyText)}</div>`;
                 return;
             }
 
-            bookListEl.innerHTML = filtered.map((b) => {
+            bookListEl.innerHTML = visibleBooks.map((b) => {
                 const adminEditBtn = currentRole === "admin"
                     ? `<button type="button" class="btn-ghost" onclick="adminEdit('${escapeHtml(b.id)}')">Bearbeiten</button>`
                     : "";
+                const yearSuffix = b.year ? ` (${escapeHtml(b.year)})` : "";
 
                 return `
                     <div class="book-item">
                         ${renderCover(b.coverId, b.title)}
                         <div class="book-body">
-                            <div class="book-title">${escapeHtml(b.title)} ${renderBadge(b)}</div>
+                            <div class="book-title">${escapeHtml(b.title)}${yearSuffix} ${renderBadge(b)}</div>
                             <div class="book-meta">${escapeHtml(b.author || "Unbekannter Autor")} · hinzugefügt ${escapeHtml((b.createdAt || "").slice(0, 10))}</div>
                             ${b.note ? `<div class="book-note">${escapeHtml(b.note)}</div>` : ""}
                             <div class="book-actions">
@@ -439,6 +568,8 @@
             if (title === null) return;
             const author = prompt("Autor anpassen:", book.author || "");
             if (author === null) return;
+            const year = prompt("Erscheinungsjahr anpassen:", book.year || "");
+            if (year === null) return;
             const note = prompt("Notiz anpassen:", book.note || "");
             if (note === null) return;
             const kindleDate = prompt("Kindle-Datum (YYYY-MM-DD):", book.kindleDate || "");
@@ -450,6 +581,7 @@
                     id,
                     title,
                     author,
+                    year: year.trim(),
                     note,
                     kindleDate,
                     status: book.status,
@@ -560,6 +692,7 @@
                 box.innerHTML = "";
                 docs.forEach((d) => {
                     const author = (d.author_name && d.author_name[0]) || "";
+                    const year = d.first_publish_year ? String(d.first_publish_year) : "";
                     const coverId = d.cover_i || "";
                     const btn = document.createElement("button");
                     btn.type = "button";
@@ -568,12 +701,13 @@
                         ${renderCover(coverId, d.title)}
                         <div>
                             <div style="font-size:13px;font-weight:600;">${escapeHtml(d.title)}</div>
-                            <div class="book-meta">${escapeHtml(author || "Unbekannt")} ${d.first_publish_year ? `(${d.first_publish_year})` : ""}</div>
+                            <div class="book-meta">${escapeHtml(author || "Unbekannt")} ${year ? `(${escapeHtml(year)})` : ""}</div>
                         </div>
                     `;
                     btn.addEventListener("click", () => {
                         document.getElementById("bookTitle").value = d.title || "";
                         document.getElementById("bookAuthor").value = author;
+                        document.getElementById("bookYear").value = year;
                         document.getElementById("bookCoverId").value = coverId;
                         box.innerHTML = `<div class="msg ok">Übernommen – unten speichern klicken.</div>`;
                         searchPager.style.display = "none";
@@ -652,12 +786,13 @@
 
             const title = document.getElementById("bookTitle").value.trim();
             const author = document.getElementById("bookAuthor").value.trim();
+            const year = document.getElementById("bookYear").value.trim();
             const status = document.getElementById("bookStatus").value;
             const note = document.getElementById("bookNote").value.trim();
             const coverId = document.getElementById("bookCoverId").value.trim();
 
             try {
-                const data = await api({ action: "add", title, author, status, note, coverId });
+                const data = await api({ action: "add", title, author, year, status, note, coverId });
                 books = data.books || [];
                 e.target.reset();
                 document.getElementById("bookCoverId").value = "";
@@ -670,6 +805,21 @@
                 msg.textContent = "Speichern fehlgeschlagen.";
                 msg.className = "msg err";
             }
+        });
+
+        logSearchInput.addEventListener("input", (e) => {
+            logSearchQuery = e.target.value;
+            renderBooks();
+        });
+
+        authorFilterSelect.addEventListener("change", (e) => {
+            activeAuthorFilter = e.target.value;
+            renderBooks();
+        });
+
+        logSortSelect.addEventListener("change", (e) => {
+            activeSort = e.target.value;
+            renderBooks();
         });
 
         document.querySelectorAll(".filter-btn").forEach((btn) => {
