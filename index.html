@@ -18,6 +18,64 @@
         @keyframes driftB { 0% { transform: translate(12vw, 10vh) scale(1.15); } 50% { transform: translate(-16vw, -12vh) scale(0.9); } 100% { transform: translate(12vw, 10vh) scale(1.15); } }
         @keyframes idleBlink { 0%, 50% { opacity: 1; } 51%, 100% { opacity: 0; } }
 
+
+        @font-face {
+            font-family: "Literata";
+            src: url("fonts/Literata-Regular.ttf") format("truetype");
+            font-weight: 400;
+            font-style: normal;
+            font-display: swap;
+        }
+        @font-face {
+            font-family: "Literata";
+            src: url("fonts/Literata-Italic.ttf") format("truetype");
+            font-weight: 400;
+            font-style: italic;
+            font-display: swap;
+        }
+        @font-face {
+            font-family: "Literata";
+            src: url("fonts/Literata-Medium.ttf") format("truetype");
+            font-weight: 500;
+            font-style: normal;
+            font-display: swap;
+        }
+        @font-face {
+            font-family: "Literata";
+            src: url("fonts/Literata-MediumItalic.ttf") format("truetype");
+            font-weight: 500;
+            font-style: italic;
+            font-display: swap;
+        }
+        @font-face {
+            font-family: "Literata";
+            src: url("fonts/Literata-SemiBold.ttf") format("truetype");
+            font-weight: 600;
+            font-style: normal;
+            font-display: swap;
+        }
+        @font-face {
+            font-family: "Literata";
+            src: url("fonts/Literata-SemiBoldItalic.ttf") format("truetype");
+            font-weight: 600;
+            font-style: italic;
+            font-display: swap;
+        }
+        @font-face {
+            font-family: "Literata";
+            src: url("fonts/Literata-Bold.ttf") format("truetype");
+            font-weight: 700;
+            font-style: normal;
+            font-display: swap;
+        }
+        @font-face {
+            font-family: "Literata";
+            src: url("fonts/Literata-BoldItalic.ttf") format("truetype");
+            font-weight: 700;
+            font-style: italic;
+            font-display: swap;
+        }
+
         :root {
             color-scheme: light;
             --paper: #e9e7e0;
@@ -27,8 +85,8 @@
             --ink-2: #3a3936;
             --ink-3: #5c5b56;
             --line: #8f8d85;
-            --serif: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, serif;
-            --ui: "Amazon Ember", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            --serif: "Literata", Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, serif;
+            --ui: "Literata", Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, serif;
         }
 
         html { font-size: 17px; overscroll-behavior-y: contain; }
