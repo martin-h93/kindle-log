@@ -31,7 +31,7 @@
             --ui: "Amazon Ember", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
         }
 
-        html { font-size: 17px; }
+        html { font-size: 17px; overscroll-behavior-y: contain; }
 
         body {
             min-height: 100vh;
@@ -114,6 +114,8 @@
             box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.55), inset 0 3px 8px rgba(0, 0, 0, 0.28);
             filter: grayscale(1);
             min-height: 60vh;
+            position: relative;
+            overflow: hidden;
         }
         @media (max-width: 600px) { .screen { padding: 0.9rem 0.85rem 1.2rem; } }
 
@@ -359,6 +361,105 @@
         .msg.err:not(:empty)::before { content: "⚠ "; }
         .msg.ok:not(:empty)::before { content: "✓ "; }
 
+        body.night {
+            color-scheme: dark;
+            --paper: #131313;
+            --paper-2: #252525;
+            --field: #1b1b1b;
+            --ink: #ececec;
+            --ink-2: #c6c6c6;
+            --ink-3: #9b9b9b;
+            --line: #5b5b5b;
+        }
+        body.night .screen { background: radial-gradient(130% 100% at 50% 0%, #1c1c1c 0%, #101010 100%); }
+        body.night .section { background: rgba(255, 255, 255, 0.04); }
+
+        .status-bar { cursor: pointer; }
+        .grabber {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 5rem;
+            height: 1.4rem;
+            min-height: 0;
+            padding: 0;
+            border: 0;
+            border-radius: 0;
+            background: transparent;
+            align-items: flex-start;
+            justify-content: center;
+            z-index: 10;
+        }
+        .grabber::before {
+            content: "";
+            width: 2.6rem;
+            height: 0.22rem;
+            border-radius: 999px;
+            background: var(--ink-3);
+            margin-top: 0.4rem;
+        }
+        body.authed .grabber { display: flex; }
+        .grabber:active:not(:disabled) { background: transparent; }
+
+        .pullbar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 20;
+            background: var(--paper);
+            border-bottom: 3px solid var(--ink);
+            padding: 1.1rem 0.8rem 0.8rem;
+            transform: translateY(-105%);
+            visibility: hidden;
+            transition: transform 0.2s steps(6), visibility 0s linear 0.2s;
+        }
+        .pullbar.open { transform: translateY(0); visibility: visible; transition: transform 0.2s steps(6), visibility 0s; }
+        .pullbar.dragging { visibility: visible; transition: none; }
+        .pullbar-buttons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; }
+        .pullbar-buttons button {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.35rem;
+            min-height: 4.2rem;
+            padding: 0.5rem 0.2rem;
+            font-size: 0.74rem;
+            background: transparent;
+            color: var(--ink);
+        }
+        .pullbar-buttons button:active:not(:disabled) { background: var(--ink); color: var(--paper); }
+        .pullbar-buttons svg { width: 1.5rem; height: 1.5rem; }
+        .pullbar-meta { font-family: var(--ui); font-size: 0.72rem; color: var(--ink-3); text-align: center; margin-top: 0.7rem; }
+        .pullscrim {
+            position: absolute;
+            inset: 0;
+            z-index: 15;
+            background: rgba(0, 0, 0, 0.28);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+        }
+        .pullscrim.open { opacity: 1; pointer-events: auto; }
+
+        .eink-flash { position: absolute; inset: 0; z-index: 30; pointer-events: none; opacity: 0; }
+        .eink-flash.run { animation: einkFlash 0.5s linear; }
+        @keyframes einkFlash {
+            0% { opacity: 0; background: #000; }
+            15% { opacity: 1; background: #000; }
+            50% { opacity: 1; background: #000; }
+            51% { opacity: 1; background: #fff; }
+            75% { opacity: 1; background: #fff; }
+            100% { opacity: 0; background: #fff; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .eink-flash { display: none; }
+            .pullbar { transition: none; }
+        }
+
         .admin-only { display: none; }
         body.is-admin .admin-only { display: block; }
         body.is-admin .admin-only.flex { display: flex; }
@@ -383,6 +484,18 @@
 <body>
     <div class="shell">
       <div class="screen">
+        <button type="button" class="grabber" id="grabber" aria-label="Menü öffnen"></button>
+        <div class="pullbar" id="pullbar" aria-hidden="true">
+            <div class="pullbar-buttons">
+                <button type="button" class="btn-ghost" data-tool="refresh" id="toolRefresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20 4v5h-5"/></svg><span>Neu laden</span></button>
+                <button type="button" class="btn-ghost" data-tool="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg><span>Suchen</span></button>
+                <button type="button" class="btn-ghost" data-tool="night"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg><span id="nightLabel">Dunkel</span></button>
+                <button type="button" class="btn-ghost" data-tool="logout" id="logoutBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H5v16h4"/><path d="M16 8l4 4-4 4"/><path d="M20 12H9"/></svg><span>Abmelden</span></button>
+            </div>
+            <div class="pullbar-meta" id="syncInfo"></div>
+        </div>
+        <div class="pullscrim" id="pullscrim"></div>
+        <div class="eink-flash" id="einkFlash"></div>
         <div class="status-bar">
             <span class="term-tag">martin@nartim:~/kindle$ <span class="term-cursor">_</span></span>
             <span id="clock" aria-hidden="true"></span>
@@ -405,7 +518,6 @@
                     <h1>Kindle-Wünsche &amp; Bücherlog</h1>
                     <div class="book-meta" id="roleLabel"></div>
                 </div>
-                <button type="button" class="btn-ghost" id="logoutBtn">Ausloggen</button>
             </div>
 
             <div class="section" id="statsSection">
@@ -584,6 +696,7 @@
     <script>
         const WORKER_URL = "https://kindle-log-worker.martinhoelters93.workers.dev";
         const TOKEN_KEY = "kindle_nartim_token";
+        const NIGHT_KEY = "kindle_nartim_night";
         const AUTO_REFRESH_MS = 30000;
         const SEARCH_LIMIT = 6;
         const FRESH_DAYS = 14;
@@ -1077,7 +1190,9 @@
             books = data.books || [];
             loginView.style.display = "none";
             appView.style.display = "block";
+            document.body.classList.add("authed");
             renderAll();
+            updateSyncInfo();
         }
 
         async function refreshBooks() {
@@ -1263,6 +1378,8 @@
         });
 
         document.getElementById("logoutBtn").addEventListener("click", () => {
+            setPull(false);
+            document.body.classList.remove("authed");
             stopAutoRefresh();
             lsRemove(TOKEN_KEY);
             currentToken = "";
@@ -1395,6 +1512,145 @@
                 setTimeout(() => URL.revokeObjectURL(a.href), 1000);
             } catch {
                 alert("Backup fehlgeschlagen.");
+            }
+        });
+
+        const screenEl = document.querySelector(".screen");
+        const pullbar = document.getElementById("pullbar");
+        const pullscrim = document.getElementById("pullscrim");
+        const einkFlashEl = document.getElementById("einkFlash");
+        let pullOpen = false;
+        let touchMode = "";
+        let touchStartX = 0;
+        let touchStartY = 0;
+        let touchDy = 0;
+
+        function canPull() {
+            return document.body.classList.contains("authed") && !editDialog.open;
+        }
+
+        function setPull(open) {
+            pullOpen = open;
+            pullbar.classList.remove("dragging");
+            pullbar.style.transform = "";
+            pullbar.classList.toggle("open", open);
+            pullscrim.classList.toggle("open", open);
+            pullbar.setAttribute("aria-hidden", String(!open));
+        }
+
+        function einkFlash() {
+            einkFlashEl.classList.remove("run");
+            void einkFlashEl.offsetWidth;
+            einkFlashEl.classList.add("run");
+        }
+
+        einkFlashEl.addEventListener("animationend", () => einkFlashEl.classList.remove("run"));
+
+        function updateSyncInfo() {
+            const time = new Date().toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
+            document.getElementById("syncInfo").textContent = `Zuletzt synchronisiert ${time} Uhr`;
+        }
+
+        function applyNight(on) {
+            document.body.classList.toggle("night", on);
+            document.getElementById("nightLabel").textContent = on ? "Hell" : "Dunkel";
+            lsSet(NIGHT_KEY, on ? "1" : "0");
+        }
+
+        async function manualRefresh() {
+            if (!currentToken || isRefreshing) return;
+            isRefreshing = true;
+            const btn = document.getElementById("toolRefresh");
+            btn.disabled = true;
+            try {
+                await loadApp();
+                einkFlash();
+            } catch {
+                alert("Aktualisieren fehlgeschlagen.");
+            } finally {
+                isRefreshing = false;
+                btn.disabled = false;
+            }
+        }
+
+        applyNight(lsGet(NIGHT_KEY) === "1");
+
+        screenEl.addEventListener("touchstart", (e) => {
+            if (!canPull() || e.touches.length !== 1 || (!pullOpen && window.scrollY > 0)) {
+                touchMode = "";
+                return;
+            }
+            touchStartX = e.touches[0].clientX;
+            touchStartY = e.touches[0].clientY;
+            touchDy = 0;
+            touchMode = pullOpen ? "close" : "open";
+        }, { passive: true });
+
+        screenEl.addEventListener("touchmove", (e) => {
+            if (!touchMode) return;
+            const t = e.touches[0];
+            const dx = t.clientX - touchStartX;
+            const dy = t.clientY - touchStartY;
+            const h = pullbar.offsetHeight;
+            if (touchMode === "open") {
+                if (Math.abs(dx) > Math.abs(dy) && dy < 12) return;
+                touchDy = dy;
+                const p = Math.max(0, Math.min(dy, h));
+                if (p > 0) {
+                    pullbar.classList.add("dragging");
+                    pullbar.style.transform = `translateY(${p - h}px)`;
+                }
+            } else if (dy < 0 && Math.abs(dy) > Math.abs(dx)) {
+                touchDy = dy;
+                pullbar.classList.add("dragging");
+                pullbar.style.transform = `translateY(${Math.max(-h, dy)}px)`;
+            }
+        }, { passive: true });
+
+        function endTouch() {
+            if (!touchMode) return;
+            const mode = touchMode;
+            touchMode = "";
+            if (mode === "open") {
+                setPull(touchDy > Math.min(70, pullbar.offsetHeight * 0.5));
+            } else {
+                setPull(!(touchDy < -50));
+            }
+            touchDy = 0;
+        }
+
+        screenEl.addEventListener("touchend", endTouch);
+        screenEl.addEventListener("touchcancel", endTouch);
+
+        document.getElementById("grabber").addEventListener("click", () => {
+            if (canPull()) setPull(!pullOpen);
+        });
+
+        document.querySelector(".status-bar").addEventListener("click", () => {
+            if (canPull()) setPull(!pullOpen);
+        });
+
+        pullscrim.addEventListener("click", () => setPull(false));
+
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape" && pullOpen) setPull(false);
+        });
+
+        pullbar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-tool]");
+            if (!btn) return;
+            const tool = btn.dataset.tool;
+            if (tool === "refresh") {
+                setPull(false);
+                manualRefresh();
+            } else if (tool === "search") {
+                setPull(false);
+                const q = document.getElementById("searchQuery");
+                q.scrollIntoView({ behavior: "smooth", block: "center" });
+                setTimeout(() => q.focus({ preventScroll: true }), 350);
+            } else if (tool === "night") {
+                einkFlash();
+                applyNight(!document.body.classList.contains("night"));
             }
         });
 
