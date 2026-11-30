@@ -94,7 +94,7 @@
         body {
             min-height: 100vh;
             min-height: 100dvh;
-            background: linear-gradient(-45deg, #ff5f8d, #ff9a5a, #ffd36e, #4fe3b0, #3fa9ff, #8a5cff, #ff5fd2);
+            background: linear-gradient(-45deg, #1a1033, #3b1450, #12294d, #0b3d45, #2b1250, #4a1438, #15223f);
             background-size: 400% 400%;
             animation: flowGradient 22s ease infinite;
             font-family: var(--serif);
@@ -111,7 +111,7 @@
             height: 70vmax;
             border-radius: 50%;
             filter: blur(70px);
-            opacity: 0.55;
+            opacity: 0.4;
             pointer-events: none;
             z-index: -1;
         }
@@ -124,7 +124,7 @@
         body::after {
             bottom: -25vmax;
             right: -20vmax;
-            background: radial-gradient(circle, #00e0c6 0%, rgba(0, 224, 198, 0) 65%);
+            background: radial-gradient(circle, #0aa593 0%, rgba(10, 165, 147, 0) 65%);
             animation: driftB 31s ease-in-out infinite;
         }
         @media (prefers-reduced-motion: reduce) {
@@ -476,7 +476,7 @@
         }
         .pullbar.open { transform: translateY(0); visibility: visible; transition: transform 0.2s steps(6), visibility 0s; }
         .pullbar.dragging { visibility: visible; transition: none; }
-        .pullbar-buttons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; }
+        .pullbar-buttons { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.4rem; }
         .pullbar-buttons button {
             display: flex;
             flex-direction: column;
@@ -484,8 +484,8 @@
             justify-content: center;
             gap: 0.35rem;
             min-height: 4.2rem;
-            padding: 0.5rem 0.2rem;
-            font-size: 0.74rem;
+            padding: 0.5rem 0.1rem;
+            font-size: 0.68rem;
             background: transparent;
             color: var(--ink);
         }
@@ -518,6 +518,76 @@
             .pullbar { transition: none; }
         }
 
+        .toast {
+            position: fixed;
+            left: 50%;
+            bottom: 1.2rem;
+            transform: translate(-50%, 160%);
+            z-index: 60;
+            display: flex;
+            align-items: center;
+            gap: 0.9rem;
+            max-width: min(92vw, 460px);
+            overflow: hidden;
+            background: #141414;
+            color: #f4f2ec;
+            border: 2px solid #f4f2ec;
+            border-radius: 0.5rem;
+            padding: 0.6rem 0.8rem 0.75rem 1rem;
+            font-family: var(--ui);
+            font-size: 0.9rem;
+            filter: grayscale(1);
+            visibility: hidden;
+            transition: transform 0.2s steps(5), visibility 0s linear 0.2s;
+        }
+        .toast.show { transform: translate(-50%, 0); visibility: visible; transition: transform 0.2s steps(5), visibility 0s; }
+        .toast button {
+            min-height: 2.4rem;
+            padding: 0.3rem 0.8rem;
+            background: transparent;
+            color: #f4f2ec;
+            border: 1.5px solid #f4f2ec;
+            flex-shrink: 0;
+        }
+        .toast button:active:not(:disabled) { background: #f4f2ec; color: #141414; }
+        .toast-bar { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: #f4f2ec; transform-origin: left; }
+        @keyframes toastShrink { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+        #importDialog .dialog-actions { flex-wrap: wrap; }
+
+        .sleep-screen {
+            display: none;
+            position: absolute;
+            inset: 0;
+            z-index: 40;
+            background: var(--paper);
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 1.5rem;
+            cursor: pointer;
+        }
+        body.sleeping .screen > *:not(.sleep-screen):not(.eink-flash) { display: none !important; }
+        body.sleeping .screen { min-height: 78vh; }
+        body.sleeping .sleep-screen { display: flex; }
+        .eink-flash { z-index: 50; }
+        .sleep-inner { display: flex; flex-direction: column; align-items: center; gap: 1rem; max-width: 22rem; }
+        .sleep-label { font-family: var(--ui); font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-3); }
+        .sleep-cover {
+            width: min(52vw, 12rem);
+            aspect-ratio: 2 / 3;
+            object-fit: cover;
+            border: 2px solid var(--ink);
+            background: var(--paper-2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+        }
+        .sleep-title { font-size: 1.3rem; font-weight: 700; line-height: 1.25; }
+        .sleep-author { font-style: italic; color: var(--ink-2); }
+        .sleep-hint { font-family: var(--ui); font-size: 0.75rem; color: var(--ink-3); margin-top: 0.6rem; }
+
         .admin-only { display: none; }
         body.is-admin .admin-only { display: block; }
         body.is-admin .admin-only.flex { display: flex; }
@@ -548,12 +618,14 @@
                 <button type="button" class="btn-ghost" data-tool="refresh" id="toolRefresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20 4v5h-5"/></svg><span>Neu laden</span></button>
                 <button type="button" class="btn-ghost" data-tool="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg><span>Suchen</span></button>
                 <button type="button" class="btn-ghost" data-tool="night"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg><span id="nightLabel">Dunkel</span></button>
+                <button type="button" class="btn-ghost" data-tool="sleep"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Sperren</span></button>
                 <button type="button" class="btn-ghost" data-tool="logout" id="logoutBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H5v16h4"/><path d="M16 8l4 4-4 4"/><path d="M20 12H9"/></svg><span>Abmelden</span></button>
             </div>
             <div class="pullbar-meta" id="syncInfo"></div>
         </div>
         <div class="pullscrim" id="pullscrim"></div>
         <div class="eink-flash" id="einkFlash"></div>
+        <div class="sleep-screen" id="sleepScreen" aria-hidden="true"><div class="sleep-inner" id="sleepInner"></div></div>
         <div class="status-bar">
             <span class="term-tag">martin@nartim:~/kindle$ <span class="term-cursor">_</span></span>
             <span id="clock" aria-hidden="true"></span>
@@ -661,6 +733,8 @@
                     <div class="section-title" style="margin-bottom:0;">Bücherlog</div>
                     <div class="admin-only flex" style="gap:0.5rem;flex-wrap:wrap;">
                         <button type="button" class="btn-ghost" id="exportBtn">Backup herunterladen</button>
+                        <button type="button" class="btn-ghost" id="importBtn">Backup einlesen</button>
+                        <input type="file" id="importFile" accept="application/json,.json" hidden>
                         <button type="button" class="btn-ghost" id="cleanupReadBtn">Gelesene bereinigen</button>
                     </div>
                 </div>
@@ -751,6 +825,23 @@
         </form>
     </dialog>
 
+    <div class="toast" id="toast" role="status" aria-live="polite">
+        <span id="toastText"></span>
+        <button type="button" id="toastAction"></button>
+        <span class="toast-bar" id="toastBar"></span>
+    </div>
+
+    <dialog id="importDialog">
+        <div class="section-title">Backup einlesen</div>
+        <p class="sub" id="importInfo"></p>
+        <p class="sub">Vor dem Einlesen wird automatisch eine Sicherung des aktuellen Stands angelegt.</p>
+        <div class="dialog-actions">
+            <button type="button" class="btn-ghost" id="importCancel">Abbrechen</button>
+            <button type="button" class="btn-ghost" id="importReplace">Alles ersetzen</button>
+            <button type="button" id="importMerge">Fehlende hinzufügen</button>
+        </div>
+    </dialog>
+
     <script>
         const WORKER_URL = "https://kindle-log-worker.martinhoelters93.workers.dev";
         const TOKEN_KEY = "kindle_nartim_token";
@@ -786,6 +877,7 @@
         let activeSort = "createdAt_desc";
         let autoRefreshTimer = null;
         let isRefreshing = false;
+        let pendingDelete = null;
         let editingId = null;
         let statsExpanded = false;
         let statsYear = String(new Date().getFullYear());
@@ -1155,6 +1247,7 @@
         }
 
         function renderAll() {
+            if (pendingDelete) books = books.filter((b) => b.id !== pendingDelete.id);
             applyRoleUI();
             renderStats();
             renderFresh();
@@ -1172,16 +1265,6 @@
             }
         };
 
-        window.deleteBook = async (id) => {
-            if (!confirm("Eintrag wirklich löschen?")) return;
-            try {
-                const data = await api({ action: "delete", id });
-                books = data.books || [];
-                renderAll();
-            } catch (e) {
-                alert("Fehler beim Löschen.");
-            }
-        };
 
         window.openEdit = (id) => {
             const b = books.find((x) => x.id === id);
@@ -1235,7 +1318,7 @@
         });
 
         function isUserEditing() {
-            if (editDialog.open) return true;
+            if (editDialog.open || importDialog.open) return true;
             const el = document.activeElement;
             if (!el) return false;
             const tag = el.tagName;
@@ -1584,7 +1667,7 @@
         let touchDy = 0;
 
         function canPull() {
-            return document.body.classList.contains("authed") && !editDialog.open;
+            return document.body.classList.contains("authed") && !editDialog.open && !importDialog.open && !sleeping;
         }
 
         function setPull(open) {
@@ -1706,11 +1789,228 @@
                 const q = document.getElementById("searchQuery");
                 q.scrollIntoView({ behavior: "smooth", block: "center" });
                 setTimeout(() => q.focus({ preventScroll: true }), 350);
+            } else if (tool === "sleep") {
+                setPull(false);
+                setTimeout(enterSleep, 260);
             } else if (tool === "night") {
                 einkFlash();
                 applyNight(!document.body.classList.contains("night"));
             }
         });
+
+        const UNDO_MS = 6000;
+        const SLEEP_MS = 120000;
+        const toastEl = document.getElementById("toast");
+        const toastText = document.getElementById("toastText");
+        const toastAction = document.getElementById("toastAction");
+        const toastBar = document.getElementById("toastBar");
+        const importDialog = document.getElementById("importDialog");
+        const importFile = document.getElementById("importFile");
+        const importInfo = document.getElementById("importInfo");
+        const sleepScreenEl = document.getElementById("sleepScreen");
+        const sleepInner = document.getElementById("sleepInner");
+        let toastTimer = null;
+        let toastHandler = null;
+        let pendingImport = null;
+        let sleeping = false;
+        let sleepScroll = 0;
+        let lastActivity = Date.now();
+
+        function hideToast() {
+            clearTimeout(toastTimer);
+            toastEl.classList.remove("show");
+            toastHandler = null;
+        }
+
+        function showToast(text, label, handler, ms) {
+            clearTimeout(toastTimer);
+            toastText.textContent = text;
+            toastAction.textContent = label || "";
+            toastAction.style.display = label ? "" : "none";
+            toastHandler = handler || null;
+            toastBar.style.animation = "none";
+            void toastBar.offsetWidth;
+            toastBar.style.animation = `toastShrink ${ms}ms linear forwards`;
+            toastEl.classList.add("show");
+            toastTimer = setTimeout(hideToast, ms);
+        }
+
+        toastAction.addEventListener("click", () => {
+            const fn = toastHandler;
+            if (fn) fn();
+        });
+
+        async function commitDelete(entry) {
+            clearTimeout(entry.timer);
+            try {
+                const data = await api({ action: "delete", id: entry.id });
+                books = data.books || [];
+                renderAll();
+            } catch {
+                alert("Fehler beim Löschen.");
+                try { await loadApp(); } catch {}
+            }
+        }
+
+        window.deleteBook = (id) => {
+            const book = books.find((b) => b.id === id);
+            if (!book) return;
+            if (pendingDelete) {
+                const previous = pendingDelete;
+                pendingDelete = null;
+                commitDelete(previous);
+            }
+            const entry = { id, book, timer: null };
+            entry.timer = setTimeout(() => {
+                if (pendingDelete !== entry) return;
+                pendingDelete = null;
+                hideToast();
+                commitDelete(entry);
+            }, UNDO_MS);
+            pendingDelete = entry;
+            renderAll();
+            const name = book.title.length > 36 ? `${book.title.slice(0, 36)}…` : book.title;
+            showToast(`„${name}“ gelöscht`, "Rückgängig", undoDelete, UNDO_MS);
+        };
+
+        function undoDelete() {
+            if (!pendingDelete) return;
+            const entry = pendingDelete;
+            clearTimeout(entry.timer);
+            pendingDelete = null;
+            hideToast();
+            books = [entry.book, ...books.filter((b) => b.id !== entry.id)];
+            renderAll();
+        }
+
+        window.addEventListener("pagehide", () => {
+            if (!pendingDelete) return;
+            const entry = pendingDelete;
+            pendingDelete = null;
+            clearTimeout(entry.timer);
+            fetch(WORKER_URL, {
+                method: "POST",
+                keepalive: true,
+                headers: { "Authorization": `Bearer ${currentToken}`, "Content-Type": "application/json" },
+                body: JSON.stringify({ action: "delete", id: entry.id }),
+            }).catch(() => {});
+        });
+
+        document.getElementById("importBtn").addEventListener("click", () => importFile.click());
+
+        importFile.addEventListener("change", async () => {
+            const file = importFile.files[0];
+            importFile.value = "";
+            if (!file) return;
+            try {
+                const parsed = JSON.parse(await file.text());
+                const list = Array.isArray(parsed) ? parsed : parsed.books;
+                if (!Array.isArray(list) || !list.length) throw new Error("format");
+                pendingImport = list;
+                const known = new Set(books.map((b) => b.id));
+                const fresh = list.filter((b) => b && (!b.id || !known.has(b.id))).length;
+                importInfo.textContent = `Die Datei enthält ${list.length} Bücher, davon ${fresh} neu. Aktuell sind ${books.length} Bücher gespeichert.`;
+                importDialog.showModal();
+            } catch {
+                alert("Die Datei konnte nicht gelesen werden.");
+            }
+        });
+
+        async function runImport(mode) {
+            if (!pendingImport) return;
+            const buttons = importDialog.querySelectorAll("button");
+            buttons.forEach((b) => { b.disabled = true; });
+            try {
+                const data = await api({ action: "import_books", books: pendingImport, mode });
+                books = data.books || [];
+                pendingImport = null;
+                importDialog.close();
+                renderAll();
+                showToast(
+                    mode === "replace" ? `Backup eingelesen: ${books.length} Bücher` : `${data.added} Bücher hinzugefügt`,
+                    "",
+                    null,
+                    4000
+                );
+            } catch {
+                alert("Einlesen fehlgeschlagen.");
+            } finally {
+                buttons.forEach((b) => { b.disabled = false; });
+            }
+        }
+
+        document.getElementById("importMerge").addEventListener("click", () => runImport("merge"));
+        document.getElementById("importReplace").addEventListener("click", () => runImport("replace"));
+        document.getElementById("importCancel").addEventListener("click", () => {
+            pendingImport = null;
+            importDialog.close();
+        });
+
+        function pickSleepBook() {
+            const onKindle = books
+                .filter((b) => b.status === "kindle")
+                .sort((a, b) => String(b.kindleDate || "").localeCompare(String(a.kindleDate || "")))
+                .slice(0, 5);
+            const pool = onKindle.length ? onKindle : books.filter((b) => coverSrc(b)).slice(0, 5);
+            return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+        }
+
+        function sleepCoverUrl(b) {
+            if (!b) return "";
+            if (b.coverUrl) return b.coverUrl;
+            if (b.coverId) return `https://covers.openlibrary.org/b/id/${encodeURIComponent(b.coverId)}-L.jpg`;
+            return "";
+        }
+
+        function enterSleep() {
+            if (sleeping || !canPull()) return;
+            setPull(false);
+            if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+            const b = pickSleepBook();
+            const src = sleepCoverUrl(b);
+            const cover = src
+                ? `<img class="sleep-cover" src="${escapeHtml(src)}" alt="" onerror="this.outerHTML='<div class=sleep-cover>📖</div>'">`
+                : `<div class="sleep-cover">📖</div>`;
+            sleepInner.innerHTML = `
+                <div class="sleep-label">${b && b.status === "kindle" ? "Gerade auf deinem Kindle" : "Mi Biblioteca"}</div>
+                ${cover}
+                ${b ? `<div class="sleep-title">${escapeHtml(b.title)}</div><div class="sleep-author">${escapeHtml(b.author || "")}</div>` : ""}
+                <div class="sleep-hint">Zum Aufwecken tippen</div>
+            `;
+            sleepScroll = window.scrollY;
+            sleeping = true;
+            document.body.classList.add("sleeping");
+            sleepScreenEl.setAttribute("aria-hidden", "false");
+            window.scrollTo(0, 0);
+            einkFlash();
+        }
+
+        function wake() {
+            if (!sleeping) return;
+            sleeping = false;
+            lastActivity = Date.now();
+            document.body.classList.remove("sleeping");
+            sleepScreenEl.setAttribute("aria-hidden", "true");
+            window.scrollTo(0, sleepScroll);
+            einkFlash();
+        }
+
+        sleepScreenEl.addEventListener("click", wake);
+
+        document.addEventListener("keydown", () => {
+            if (sleeping) wake();
+        });
+
+        ["pointerdown", "pointermove", "touchstart", "keydown", "wheel", "scroll"].forEach((name) => {
+            document.addEventListener(name, () => {
+                if (!sleeping) lastActivity = Date.now();
+            }, { passive: true });
+        });
+
+        setInterval(() => {
+            if (sleeping || !canPull() || Date.now() - lastActivity < SLEEP_MS) return;
+            enterSleep();
+        }, 5000);
 
         document.addEventListener("visibilitychange", () => {
             if (!document.hidden) refreshBooks();
