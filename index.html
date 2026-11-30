@@ -543,9 +543,9 @@
             font-size: 0.9rem;
             filter: grayscale(1);
             visibility: hidden;
-            transition: transform 0.2s steps(5), visibility 0s linear 0.2s;
+            transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.55s;
         }
-        .toast.show { transform: translate(-50%, 0); visibility: visible; transition: transform 0.2s steps(5), visibility 0s; }
+        .toast.show { transform: translate(-50%, 0); visibility: visible; transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s; }
         .toast button {
             min-height: 2.4rem;
             padding: 0.3rem 0.8rem;
@@ -2278,6 +2278,7 @@
             if (wasRunning) {
                 details._anim.cancel();
                 details._anim = null;
+                details.getAnimations({ subtree: true }).forEach((a) => a.cancel());
             }
             const willOpen = !details.open || details._closing;
             details._closing = false;
@@ -2295,9 +2296,15 @@
                 from = current;
                 to = collapsedHeight(details);
             }
+            const duration = willOpen ? 650 : 520;
+            const easing = "cubic-bezier(0.45, 0, 0.2, 1)";
+            const fades = [...details.children].filter((el) => el !== details.firstElementChild).map((el) => el.animate(
+                willOpen ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }],
+                { duration: willOpen ? duration : duration * 0.7, easing: "ease", fill: "both" }
+            ));
             const anim = details.animate(
                 [{ height: `${from}px` }, { height: `${to}px` }],
-                { duration: 300, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
+                { duration, easing, fill: "forwards" }
             );
             details._anim = anim;
             anim.onfinish = () => {
@@ -2309,6 +2316,7 @@
                     details.classList.remove("closing");
                 }
                 anim.cancel();
+                fades.forEach((f) => f.cancel());
                 details.style.overflow = "";
                 if (willOpen && details.classList.contains("section")) revealOpened(details);
             };
