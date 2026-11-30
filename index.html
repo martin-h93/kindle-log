@@ -620,6 +620,8 @@
         details.section > summary::after { content: "▾"; font-family: var(--ui); font-size: 0.9rem; flex-shrink: 0; }
         details.section[open] > summary { border-bottom: 1px solid var(--line); }
         details.section[open] > summary::after { content: "▴"; }
+        details.section.closing > summary::after { content: "▾"; }
+        details.more.closing > summary::before { content: "▸"; }
         .section-body { padding: 1.1rem; }
         .sum-text strong { font-size: 1.6rem; font-weight: 700; margin-right: 0.15rem; }
         .sum-count { font-family: var(--ui); font-size: 0.85rem; font-weight: 600; color: var(--ink-3); }
@@ -1376,6 +1378,7 @@
                 books = data.books || [];
                 editDialog.close();
                 renderAll();
+                if (data.notified && currentRole === "mama") showToast("Änderung gespeichert – Martin wurde benachrichtigt", "", null, 4000);
             } catch {
                 msg.textContent = "Speichern fehlgeschlagen.";
             }
@@ -1642,10 +1645,14 @@
                 document.getElementById("bookCoverUrl").value = "";
                 document.getElementById("bookLink").value = "";
                 renderAll();
-                msg.textContent = payload.status === "wish"
-                    ? "Wunsch gespeichert – es wurde Bescheid gegeben."
-                    : "Eintrag im Bücherlog gespeichert.";
-                msg.className = "msg ok";
+                msg.textContent = "";
+                msg.className = "msg";
+                showToast(
+                    data.notified && currentRole === "mama"
+                        ? `„${payload.title}“ hinzugefügt – Martin wurde benachrichtigt`
+                        : `„${payload.title}“ hinzugefügt`,
+                    "", null, 4000
+                );
             } catch (err) {
                 if (err.status === 409 && err.data && err.data.duplicate && !payload.force) {
                     const d = err.data.duplicate;
@@ -1944,6 +1951,7 @@
                 const data = await api({ action: "delete", id: entry.id });
                 books = data.books || [];
                 renderAll();
+                if (data.notified && currentRole === "mama") showToast("Martin wurde benachrichtigt", "", null, 3500);
             } catch {
                 alert("Fehler beim Löschen.");
                 try { await loadApp(); } catch {}
@@ -2234,6 +2242,8 @@
             screenScroll.scrollTop = Math.max(0, top);
         }
 
+        const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
         function revealOpened(details) {
             const box = screenScroll.getBoundingClientRect();
             const summaryRect = details.firstElementChild.getBoundingClientRect();
@@ -2242,7 +2252,7 @@
             const overflow = wanted - (box.bottom - 12);
             if (overflow <= 0) return;
             const room = Math.max(0, summaryRect.top - box.top - 8);
-            screenScroll.scrollTop += Math.min(overflow, room);
+            screenScroll.scrollBy({ top: Math.min(overflow, room), behavior: reduceMotion.matches ? "auto" : "smooth" });
         }
 
         function revealInScreen(el, gap = 12) {
@@ -2252,12 +2262,69 @@
             else if (rect.top < box.top + gap) screenScroll.scrollTop -= box.top - rect.top + gap;
         }
 
-        document.querySelectorAll("details.section > summary").forEach((summary) => {
-            summary.addEventListener("click", () => {
-                const details = summary.parentElement;
-                if (details.open) return;
-                setTimeout(() => revealOpened(details), 30);
-            });
+        function collapsedHeight(details) {
+            const summary = details.firstElementChild;
+            const style = getComputedStyle(details);
+            const summaryStyle = getComputedStyle(summary);
+            return summary.offsetHeight
+                - parseFloat(summaryStyle.borderBottomWidth)
+                + parseFloat(style.borderTopWidth)
+                + parseFloat(style.borderBottomWidth);
+        }
+
+        function toggleDetails(details) {
+            const wasRunning = Boolean(details._anim);
+            const current = details.offsetHeight;
+            if (wasRunning) {
+                details._anim.cancel();
+                details._anim = null;
+            }
+            const willOpen = !details.open || details._closing;
+            details._closing = false;
+            details.classList.remove("closing");
+            details.style.overflow = "hidden";
+            let from;
+            let to;
+            if (willOpen) {
+                details.open = true;
+                to = details.offsetHeight;
+                from = wasRunning ? current : collapsedHeight(details);
+            } else {
+                details._closing = true;
+                details.classList.add("closing");
+                from = current;
+                to = collapsedHeight(details);
+            }
+            const anim = details.animate(
+                [{ height: `${from}px` }, { height: `${to}px` }],
+                { duration: 300, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" }
+            );
+            details._anim = anim;
+            anim.onfinish = () => {
+                if (details._anim !== anim) return;
+                details._anim = null;
+                if (!willOpen) {
+                    details.open = false;
+                    details._closing = false;
+                    details.classList.remove("closing");
+                }
+                anim.cancel();
+                details.style.overflow = "";
+                if (willOpen && details.classList.contains("section")) revealOpened(details);
+            };
+        }
+
+        document.addEventListener("click", (e) => {
+            const summary = e.target.closest("details > summary");
+            if (!summary) return;
+            const details = summary.parentElement;
+            if (!details.matches("details.section, details.more")) return;
+            if (reduceMotion.matches) {
+                if (!details.open && details.classList.contains("section")) setTimeout(() => revealOpened(details), 30);
+                return;
+            }
+            e.preventDefault();
+            toggleDetails(details);
         });
 
         bookListEl.addEventListener("toggle", (e) => {
