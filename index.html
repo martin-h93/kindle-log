@@ -539,7 +539,7 @@
             border: 2px solid #f4f2ec;
             border-radius: 0.5rem;
             padding: 0.6rem 0.8rem 0.75rem 1rem;
-            font-family: var(--ui);
+            font-family: var(--serif);
             font-size: 0.9rem;
             filter: grayscale(1);
             visibility: hidden;
@@ -547,6 +547,8 @@
         }
         .toast.show { transform: translate(-50%, 0); visibility: visible; transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s; }
         .toast button {
+            font-family: inherit;
+            font-size: inherit;
             min-height: 2.4rem;
             padding: 0.3rem 0.8rem;
             background: transparent;
@@ -1951,7 +1953,7 @@
                 const data = await api({ action: "delete", id: entry.id });
                 books = data.books || [];
                 renderAll();
-                if (data.notified && currentRole === "mama") showToast("Martin wurde benachrichtigt", "", null, 3500);
+                if (data.notified && currentRole === "mama") showToast("Nückchen wurde benachrichtigt", "", null, 3500);
             } catch {
                 alert("Fehler beim Löschen.");
                 try { await loadApp(); } catch {}
@@ -2242,8 +2244,6 @@
             screenScroll.scrollTop = Math.max(0, top);
         }
 
-        const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-
         function revealOpened(details) {
             const box = screenScroll.getBoundingClientRect();
             const summaryRect = details.firstElementChild.getBoundingClientRect();
@@ -2252,7 +2252,7 @@
             const overflow = wanted - (box.bottom - 12);
             if (overflow <= 0) return;
             const room = Math.max(0, summaryRect.top - box.top - 8);
-            screenScroll.scrollBy({ top: Math.min(overflow, room), behavior: reduceMotion.matches ? "auto" : "smooth" });
+            screenScroll.scrollBy({ top: Math.min(overflow, room), behavior: "smooth" });
         }
 
         function revealInScreen(el, gap = 12) {
@@ -2331,10 +2331,6 @@
             if (!summary) return;
             const details = summary.parentElement;
             if (!details.matches("details.section, details.more")) return;
-            if (reduceMotion.matches) {
-                if (!details.open && details.classList.contains("section")) setTimeout(() => revealOpened(details), 30);
-                return;
-            }
             e.preventDefault();
             toggleDetails(details);
         });
