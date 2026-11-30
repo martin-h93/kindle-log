@@ -16,7 +16,7 @@
         @keyframes lavaGradient1 { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
         @keyframes idleBlink { 0%, 50% { opacity: 1; } 51%, 100% { opacity: 0; } }
 
-        html { font-size: calc(17px * var(--scale, 1)); }
+        html { font-size: 17px; }
 
         body {
             min-height: 100vh;
@@ -131,17 +131,20 @@
             margin-bottom: 1.2rem;
         }
         .section-title { font-size: 1rem; font-weight: 600; margin-bottom: 0.8rem; }
-
-        /* Statistik */
         .stat-main { font-size: 1rem; margin-bottom: 0.6rem; }
         .stat-main strong { font-size: 1.6rem; }
-        .progress { height: 0.6rem; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; margin-bottom: 0.7rem; }
-        .progress > div { height: 100%; background: linear-gradient(90deg, #34c759, #30d5c8); border-radius: 999px; transition: width 0.4s ease; }
-        .stat-row { display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center; justify-content: space-between; }
         .stat-pills { display: flex; gap: 0.5rem; flex-wrap: wrap; }
         .pill { font-size: 0.8rem; color: rgba(255, 255, 255, 0.7); background: rgba(255, 255, 255, 0.06); border-radius: 999px; padding: 0.25rem 0.7rem; }
-
-        /* Neu auf dem Kindle */
+        .stats-toggle { margin-top: 0.8rem; }
+        .month-panel { margin-top: 0.9rem; padding-top: 0.9rem; border-top: 1px solid rgba(255, 255, 255, 0.07); }
+        .month-head { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 0.7rem; font-size: 0.95rem; }
+        .month-head select { width: auto; font-size: 0.9rem; }
+        .month-row { display: grid; grid-template-columns: 2.4rem 1fr 1.6rem; gap: 0.6rem; align-items: center; padding: 0.3rem 0; }
+        .month-name { font-size: 0.85rem; color: rgba(255, 255, 255, 0.7); }
+        .month-bar { height: 0.55rem; border-radius: 999px; background: rgba(255, 255, 255, 0.06); overflow: hidden; }
+        .month-bar > div { height: 100%; background: linear-gradient(90deg, #34c759, #30d5c8); border-radius: 999px; }
+        .month-count { font-size: 0.85rem; text-align: right; font-weight: 600; }
+        .month-titles { font-size: 0.8rem; color: rgba(255, 255, 255, 0.6); margin: -0.1rem 0 0.5rem 3rem; line-height: 1.4; }
         #freshSection { display: none; }
         .fresh-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0.6rem; }
         .fresh-card {
@@ -267,8 +270,6 @@
         .admin-only { display: none; }
         body.is-admin .admin-only { display: block; }
         body.is-admin .admin-only.flex { display: flex; }
-
-        /* Bearbeiten-Dialog */
         dialog {
             margin: auto;
             width: min(92vw, 520px);
@@ -305,11 +306,7 @@
                     <h1>Kindle-Wünsche &amp; Bücherlog</h1>
                     <div class="book-meta" id="roleLabel"></div>
                 </div>
-                <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
-                    <button type="button" class="btn-ghost" id="sizeBtn" aria-label="Schriftgröße ändern" title="Schriftgröße">Aa</button>
-                    <button type="button" class="btn-ghost" id="refreshBtn">Aktualisieren</button>
-                    <button type="button" class="btn-ghost" id="logoutBtn">Ausloggen</button>
-                </div>
+                <button type="button" class="btn-ghost" id="logoutBtn">Ausloggen</button>
             </div>
 
             <div class="section" id="statsSection">
@@ -379,7 +376,7 @@
                     </div>
                     <div class="form-full">
                         <label for="bookNote">Notiz / Wunschhinweis</label>
-                        <input type="text" id="bookNote" placeholder="z. B. gern als Taschenbuch-Ausgabe">
+                        <input type="text" id="bookNote" placeholder="z. B. Band 2 der Reihe">
                     </div>
                     <input type="hidden" id="bookCoverId">
                     <input type="hidden" id="bookCoverUrl">
@@ -487,22 +484,16 @@
     <script>
         const WORKER_URL = "https://kindle-log-worker.martinhoelters93.workers.dev";
         const TOKEN_KEY = "kindle_nartim_token";
-        const SCALE_KEY = "kindle_nartim_scale";
         const AUTO_REFRESH_MS = 30000;
         const SEARCH_LIMIT = 6;
         const FRESH_DAYS = 14;
-        const SCALES = [1, 1.15, 1.3];
         const LANG_BADGE = { es: "🇪🇸 ES", de: "🇩🇪 DE", en: "🇬🇧 EN" };
         const LANGS = ["es", "de", "en"];
         const OL_LANG = { es: "spa", de: "ger", en: "eng" };
         const STATUS_LABEL = { wish: "Wunsch", kindle: "Auf dem Kindle", read: "Gelesen" };
-
-        /* ---------- Storage-Helfer (Safari-privat etc.) ---------- */
         function lsGet(key) { try { return localStorage.getItem(key); } catch { return null; } }
         function lsSet(key, val) { try { localStorage.setItem(key, val); } catch {} }
         function lsRemove(key) { try { localStorage.removeItem(key); } catch {} }
-
-        /* ---------- Login per Link: nartim.de/…/#t=TOKEN ---------- */
         (function consumeTokenFromHash() {
             const m = location.hash.match(/[#&]t=([^&]+)/);
             if (!m) return;
@@ -516,7 +507,6 @@
         let currentToken = lsGet(TOKEN_KEY) || "";
         let currentRole = "mama";
         let books = [];
-        let settings = { goal: 0 };
         let activeFilter = "all";
         let activeAuthorFilter = "all";
         let logSearchQuery = "";
@@ -524,6 +514,8 @@
         let autoRefreshTimer = null;
         let isRefreshing = false;
         let editingId = null;
+        let statsExpanded = false;
+        let statsYear = String(new Date().getFullYear());
 
         let lastSearchQuery = "";
         let lastSearchLang = "";
@@ -536,7 +528,6 @@
         const loginForm = document.getElementById("loginForm");
         const loginError = document.getElementById("loginError");
         const bookListEl = document.getElementById("bookList");
-        const refreshBtn = document.getElementById("refreshBtn");
         const logSearchInput = document.getElementById("logSearchInput");
         const authorFilterSelect = document.getElementById("authorFilterSelect");
         const logSortSelect = document.getElementById("logSortSelect");
@@ -545,8 +536,6 @@
         const nextPageBtn = document.getElementById("nextPageBtn");
         const searchPageInfo = document.getElementById("searchPageInfo");
         const editDialog = document.getElementById("editDialog");
-
-        /* ---------- App-Icon (für „Zum Home-Bildschirm“) ---------- */
         (function setupIcon() {
             try {
                 const c = document.createElement("canvas");
@@ -563,20 +552,6 @@
                 document.getElementById("appIcon").href = url;
             } catch {}
         })();
-
-        /* ---------- Schriftgröße ---------- */
-        function applyScale(i) {
-            document.documentElement.style.setProperty("--scale", SCALES[i]);
-        }
-        let scaleIndex = Math.max(0, Math.min(SCALES.length - 1, parseInt(lsGet(SCALE_KEY), 10) || 0));
-        applyScale(scaleIndex);
-        document.getElementById("sizeBtn").addEventListener("click", () => {
-            scaleIndex = (scaleIndex + 1) % SCALES.length;
-            lsSet(SCALE_KEY, String(scaleIndex));
-            applyScale(scaleIndex);
-        });
-
-        /* ---------- Helfer ---------- */
         function escapeHtml(str) {
             return String(str || "").replace(/[&<>"']/g, (m) => ({
                 "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -640,8 +615,6 @@
             if (b.priority) html += `<span class="badge b-wish">⭐ wichtig</span>`;
             return html;
         }
-
-        /* ---------- Rollen-UI ---------- */
         function applyRoleUI() {
             document.body.classList.toggle("is-admin", currentRole === "admin");
             document.getElementById("optKindle").hidden = currentRole !== "admin";
@@ -651,46 +624,83 @@
             document.getElementById("roleLabel").textContent =
                 currentRole === "admin" ? "Angemeldet als Admin" : "Angemeldet";
         }
+        const MONTHS = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
 
-        /* ---------- Statistik & „Neu auf dem Kindle“ ---------- */
+        function readDateOf(b) {
+            return String(b.readDate || b.updatedAt || "");
+        }
+
+        function renderMonthPanel() {
+            const currentYear = String(new Date().getFullYear());
+            const readList = books.filter((b) => b.status === "read");
+            const years = [...new Set([
+                currentYear,
+                ...readList.map((b) => readDateOf(b).slice(0, 4)).filter((y) => /^\d{4}$/.test(y)),
+            ])].sort().reverse();
+            if (!years.includes(statsYear)) statsYear = currentYear;
+
+            const perMonth = Array.from({ length: 12 }, () => []);
+            readList.forEach((b) => {
+                const d = readDateOf(b);
+                if (d.slice(0, 4) !== statsYear) return;
+                const m = parseInt(d.slice(5, 7), 10) - 1;
+                if (m >= 0 && m < 12) perMonth[m].push(b);
+            });
+            perMonth.forEach((list) => list.sort((a, b) => readDateOf(a).localeCompare(readDateOf(b))));
+
+            const total = perMonth.reduce((sum, list) => sum + list.length, 0);
+            const max = Math.max(1, ...perMonth.map((list) => list.length));
+
+            const yearControl = years.length > 1
+                ? `<select aria-label="Jahr wählen" onchange="setStatsYear(this.value)">${years.map((y) => `<option value="${y}" ${y === statsYear ? "selected" : ""}>${y}</option>`).join("")}</select>`
+                : `<strong>${statsYear}</strong>`;
+
+            const rows = perMonth.map((list, i) => {
+                const titles = list.length
+                    ? `<div class="month-titles">${list.map((b) => escapeHtml(b.title)).join(" · ")}</div>`
+                    : "";
+                return `
+                    <div class="month-row">
+                        <span class="month-name">${MONTHS[i]}</span>
+                        <div class="month-bar"><div style="width:${Math.round((list.length / max) * 100)}%"></div></div>
+                        <span class="month-count">${list.length}</span>
+                    </div>${titles}`;
+            }).join("");
+
+            return `<div class="month-panel">
+                <div class="month-head">${yearControl}<span>· ${total} ${total === 1 ? "Buch" : "Bücher"} gelesen</span></div>
+                ${rows}
+            </div>`;
+        }
+
         function renderStats() {
             const year = String(new Date().getFullYear());
-            const readThisYear = books.filter((b) =>
-                b.status === "read" && String(b.readDate || b.updatedAt || "").slice(0, 4) === year
-            ).length;
+            const readThisYear = books.filter((b) => b.status === "read" && readDateOf(b).slice(0, 4) === year).length;
             const wishCount = books.filter((b) => b.status === "wish").length;
             const kindleCount = books.filter((b) => b.status === "kindle").length;
             const readTotal = books.filter((b) => b.status === "read").length;
-            const goal = Number(settings.goal) || 0;
 
-            let html = `<div class="stat-main"><strong>${readThisYear}</strong> ${goal ? `von ${goal} ` : ""}Bücher ${year} gelesen</div>`;
-            if (goal) {
-                const pct = Math.min(100, Math.round((readThisYear / goal) * 100));
-                html += `<div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><div style="width:${pct}%"></div></div>`;
-            }
-            html += `<div class="stat-row">
+            document.getElementById("statsBody").innerHTML = `
+                <div class="stat-main"><strong>${readThisYear}</strong> Bücher ${year} gelesen</div>
                 <div class="stat-pills">
                     <span class="pill">📝 ${wishCount} Wünsche offen</span>
                     <span class="pill">📱 ${kindleCount} auf dem Kindle</span>
                     <span class="pill">✅ ${readTotal} gelesen insgesamt</span>
                 </div>
-                <button type="button" class="btn-ghost" onclick="setGoal()">${goal ? "Ziel ändern" : "Leseziel setzen"}</button>
-            </div>`;
-            document.getElementById("statsBody").innerHTML = html;
+                <button type="button" class="btn-ghost stats-toggle" aria-expanded="${statsExpanded}" onclick="toggleStats()">
+                    ${statsExpanded ? "Ausblenden ▴" : "Monate &amp; Vorjahre ▾"}
+                </button>
+                ${statsExpanded ? renderMonthPanel() : ""}`;
         }
 
-        window.setGoal = async () => {
-            const input = prompt("Wie viele Bücher möchtest du dieses Jahr lesen? (0 = kein Ziel)", settings.goal || "");
-            if (input === null) return;
-            const goal = parseInt(input, 10);
-            if (!Number.isFinite(goal) || goal < 0) { alert("Bitte eine Zahl eingeben."); return; }
-            try {
-                const data = await api({ action: "set_goal", goal });
-                settings = data.settings || settings;
-                renderStats();
-            } catch {
-                alert("Ziel konnte nicht gespeichert werden.");
-            }
+        window.toggleStats = () => {
+            statsExpanded = !statsExpanded;
+            renderStats();
+        };
+
+        window.setStatsYear = (y) => {
+            statsYear = y;
+            renderStats();
         };
 
         function renderFresh() {
@@ -714,8 +724,6 @@
                 </div>
             `).join("");
         }
-
-        /* ---------- Log ---------- */
         function syncAuthorFilterOptions() {
             const authorMap = new Map();
             let hasUnknownAuthor = false;
@@ -865,8 +873,6 @@
             renderFresh();
             renderBooks();
         }
-
-        /* ---------- Aktionen ---------- */
         window.changeStatus = async (id, status) => {
             try {
                 const data = await api({ action: "update_status", id, status });
@@ -952,44 +958,27 @@
             const data = await api();
             currentRole = data.role || "mama";
             books = data.books || [];
-            settings = data.settings || { goal: 0 };
             loginView.style.display = "none";
             appView.style.display = "block";
             renderAll();
         }
 
-        async function refreshBooks({ silent = false } = {}) {
-            if (!currentToken || isRefreshing) return;
-            if (silent && (document.hidden || appView.style.display === "none" || isUserEditing())) {
+        async function refreshBooks() {
+            if (!currentToken || isRefreshing || document.hidden || appView.style.display === "none" || isUserEditing()) {
                 return;
             }
-
             isRefreshing = true;
-            if (!silent) {
-                refreshBtn.disabled = true;
-                refreshBtn.textContent = "Aktualisiere...";
-            }
-
             try {
                 await loadApp();
-            } catch (err) {
-                if (!silent) {
-                    throw err;
-                }
+            } catch {
             } finally {
                 isRefreshing = false;
-                if (!silent) {
-                    refreshBtn.disabled = false;
-                    refreshBtn.textContent = "Aktualisieren";
-                }
             }
         }
 
         function startAutoRefresh() {
             stopAutoRefresh();
-            autoRefreshTimer = setInterval(() => {
-                refreshBooks({ silent: true });
-            }, AUTO_REFRESH_MS);
+            autoRefreshTimer = setInterval(refreshBooks, AUTO_REFRESH_MS);
         }
 
         function stopAutoRefresh() {
@@ -998,15 +987,13 @@
                 autoRefreshTimer = null;
             }
         }
-
-        /* ---------- Buchsuche (Google Books, Fallback Open Library) ---------- */
         function updateSearchPager() {
             if (!lastSearchQuery || totalSearchPages <= 1) {
                 searchPager.style.display = "none";
                 return;
             }
             searchPager.style.display = "flex";
-            searchPageInfo.textContent = `Seite ${currentSearchPage} von ${totalSearchPages} · ${lastSource === "google" ? "Google Books" : "Open Library"}`;
+            searchPageInfo.textContent = `Seite ${currentSearchPage} von ${totalSearchPages}`;
             prevPageBtn.disabled = currentSearchPage <= 1;
             nextPageBtn.disabled = currentSearchPage >= totalSearchPages;
         }
@@ -1078,8 +1065,7 @@
             lastSearchLang = searchLang;
             currentSearchPage = page;
             searchPager.style.display = "none";
-            box.innerHTML = `<div class="book-meta">Suche läuft (Seite ${page})...</div>`;
-
+            box.innerHTML = `<div class="book-meta">Suche läuft...</div>`;
             const order = page > 1 && lastSource ? [lastSource] : ["google", "ol"];
             let result = null;
             let usedSource = "";
@@ -1101,7 +1087,6 @@
 
             if (!anySourceWorked) {
                 box.innerHTML = `<div class="msg err">Suche fehlgeschlagen. Manuelle Eingabe unten ist weiterhin möglich.</div>`;
-                searchPager.style.display = "none";
                 return;
             }
 
@@ -1143,7 +1128,6 @@
             updateSearchPager();
         }
 
-        /* ---------- Events ---------- */
         loginForm.addEventListener("submit", async (e) => {
             e.preventDefault();
             loginError.textContent = "";
@@ -1167,14 +1151,6 @@
             appView.style.display = "none";
             loginView.style.display = "block";
             document.getElementById("tokenInput").value = "";
-        });
-
-        refreshBtn.addEventListener("click", async () => {
-            try {
-                await refreshBooks({ silent: false });
-            } catch {
-                alert("Aktualisieren fehlgeschlagen.");
-            }
         });
 
         document.getElementById("searchBtn").addEventListener("click", () => {
@@ -1277,7 +1253,7 @@
         });
 
         document.getElementById("cleanupReadBtn").addEventListener("click", async () => {
-            if (!confirm("Alle als 'Gelesen' markierten Bücher aus dem Log entfernen?\n\nTipp: Vorher ein Backup herunterladen.")) return;
+            if (!confirm("Alle als 'Gelesen' markierten Bücher aus dem Log entfernen?\n\nAchtung: Diese Bücher fehlen danach auch in der Statistik.\nTipp: Vorher ein Backup herunterladen.")) return;
             try {
                 const data = await api({ action: "cleanup_read" });
                 books = data.books || [];
@@ -1301,6 +1277,10 @@
             } catch {
                 alert("Backup fehlgeschlagen.");
             }
+        });
+
+        document.addEventListener("visibilitychange", () => {
+            if (!document.hidden) refreshBooks();
         });
 
         if (currentToken) {
