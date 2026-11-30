@@ -815,6 +815,7 @@
                         <summary>Verwaltung</summary>
                         <div class="tools-row">
                             <button type="button" class="btn-ghost" id="exportBtn">Backup herunterladen</button>
+                            <button type="button" class="btn-ghost" id="backupDiscordBtn">Backup an Discord senden</button>
                             <button type="button" class="btn-ghost" id="importBtn">Backup einlesen</button>
                             <input type="file" id="importFile" accept="application/json,.json" hidden>
                             <button type="button" class="btn-ghost" id="cleanupReadBtn">Gelesene bereinigen</button>
@@ -1721,6 +1722,19 @@
             }
         });
 
+        document.getElementById("backupDiscordBtn").addEventListener("click", async (e) => {
+            const btn = e.currentTarget;
+            btn.disabled = true;
+            try {
+                await api({ action: "backup_discord" });
+                showToast("Backup an Discord gesendet", "", null, 4000);
+            } catch (err) {
+                alert(`Backup fehlgeschlagen: ${err.message}`);
+            } finally {
+                btn.disabled = false;
+            }
+        });
+
         document.getElementById("exportBtn").addEventListener("click", async () => {
             try {
                 const data = await api(null, "?export=1");
@@ -2220,6 +2234,17 @@
             screenScroll.scrollTop = Math.max(0, top);
         }
 
+        function revealOpened(details) {
+            const box = screenScroll.getBoundingClientRect();
+            const summaryRect = details.firstElementChild.getBoundingClientRect();
+            const bodyRect = details.getBoundingClientRect();
+            const wanted = Math.min(bodyRect.bottom, summaryRect.bottom + 180);
+            const overflow = wanted - (box.bottom - 12);
+            if (overflow <= 0) return;
+            const room = Math.max(0, summaryRect.top - box.top - 8);
+            screenScroll.scrollTop += Math.min(overflow, room);
+        }
+
         function revealInScreen(el, gap = 12) {
             const box = screenScroll.getBoundingClientRect();
             const rect = el.getBoundingClientRect();
@@ -2231,7 +2256,7 @@
             summary.addEventListener("click", () => {
                 const details = summary.parentElement;
                 if (details.open) return;
-                setTimeout(() => scrollToInScreen(details, 4), 30);
+                setTimeout(() => revealOpened(details), 30);
             });
         });
 
