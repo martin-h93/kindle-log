@@ -94,9 +94,9 @@
         body {
             min-height: 100vh;
             min-height: 100dvh;
-            background: linear-gradient(-45deg, #1a1033, #3b1450, #12294d, #0b3d45, #2b1250, #4a1438, #15223f);
+            background: linear-gradient(-45deg, var(--bg1, #1a1033), var(--bg2, #3b1450), var(--bg3, #12294d), var(--bg4, #0b3d45), var(--bg5, #2b1250), var(--bg6, #4a1438), var(--bg7, #15223f));
             background-size: 400% 400%;
-            animation: flowGradient 22s ease infinite;
+            animation: flowGradient 60s ease-in-out infinite;
             font-family: var(--serif);
             display: flex;
             justify-content: center;
@@ -111,24 +111,21 @@
             height: 70vmax;
             border-radius: 50%;
             filter: blur(70px);
-            opacity: 0.4;
+            opacity: 0.22;
             pointer-events: none;
             z-index: -1;
         }
         body::before {
             top: -25vmax;
             left: -20vmax;
-            background: radial-gradient(circle, #5b3bff 0%, rgba(91, 59, 255, 0) 65%);
-            animation: driftA 26s ease-in-out infinite;
+            background: radial-gradient(circle, var(--glow-a, #5b3bff) 0%, transparent 65%);
+            animation: driftA 70s ease-in-out infinite;
         }
         body::after {
             bottom: -25vmax;
             right: -20vmax;
-            background: radial-gradient(circle, #0aa593 0%, rgba(10, 165, 147, 0) 65%);
-            animation: driftB 31s ease-in-out infinite;
-        }
-        @media (prefers-reduced-motion: reduce) {
-            body, body::before, body::after { animation: none; }
+            background: radial-gradient(circle, var(--glow-b, #0aa593) 0%, transparent 65%);
+            animation: driftB 85s ease-in-out infinite;
         }
 
         :root { --screen-h: clamp(26rem, 78vh, 60rem); }
@@ -665,6 +662,22 @@
         dialog::backdrop { background: rgba(0, 0, 0, 0.55); }
         .dialog-actions { display: flex; gap: 0.6rem; justify-content: flex-end; margin-top: 1rem; }
     </style>
+    <script>
+        (function () {
+            var h = Math.random() * 360;
+            var span = 35 + Math.random() * 45;
+            var root = document.documentElement.style;
+            var offsets = [-1, 0.6, -0.3, 1, 0, 0.8, -0.6];
+            for (var i = 0; i < 7; i++) {
+                var hue = (h + offsets[i] * span + 360) % 360;
+                var sat = 38 + Math.random() * 20;
+                var light = 9 + Math.random() * 9;
+                root.setProperty("--bg" + (i + 1), "hsl(" + hue.toFixed(0) + " " + sat.toFixed(0) + "% " + light.toFixed(0) + "%)");
+            }
+            root.setProperty("--glow-a", "hsl(" + ((h - span + 360) % 360).toFixed(0) + " 55% 38%)");
+            root.setProperty("--glow-b", "hsl(" + ((h + span + 360) % 360).toFixed(0) + " 55% 34%)");
+        })();
+    </script>
 </head>
 <body>
     <div class="shell">
