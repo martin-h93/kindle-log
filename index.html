@@ -672,6 +672,10 @@
         #addSection > .section-body > :not(.search-results),
         .hit-card > :not(.cover-thumb) { filter: grayscale(1); }
 
+        @media (max-width: 440px) {
+            .filter-btn { font-size: 0.74rem; letter-spacing: -0.01em; }
+        }
+
         .reading-btn { margin-top: 0.5rem; padding: 0.35rem 0.8rem; min-height: 2.2rem; font-size: 0.82rem; }
 
         .ribbon {
@@ -747,7 +751,7 @@
                 <button type="button" class="btn-ghost" data-tool="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg><span>Suchen</span></button>
                 <button type="button" class="btn-ghost" data-tool="night"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg><span id="nightLabel">Dunkel</span></button>
                 <button type="button" class="btn-ghost" data-tool="sleep"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Sperren</span></button>
-                <button type="button" class="btn-ghost" data-tool="sound" id="toolSound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg><span id="soundLabel">Ton an</span></button>
+                <button type="button" class="btn-ghost" data-tool="sound" id="toolSound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg><span id="soundLabel">Ton: an</span></button>
                 <button type="button" class="btn-ghost" data-tool="logout" id="logoutBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H5v16h4"/><path d="M16 8l4 4-4 4"/><path d="M20 12H9"/></svg><span>Abmelden</span></button>
             </div>
             <div class="pullbar-meta" id="syncInfo"></div>
@@ -1534,10 +1538,10 @@
         }
 
         function renderReadingButton(b) {
-            if (b.status === "read") return "";
+            if (b.status !== "kindle") return "";
             const id = escapeHtml(b.id);
             return b.reading
-                ? `<button type="button" class="btn-ghost reading-btn" onclick="toggleReading('${id}', false)">⏸ Lese ich gerade nicht mehr</button>`
+                ? `<button type="button" class="btn-ghost reading-btn" onclick="toggleReading('${id}', false)">Lese ich gerade nicht mehr</button>`
                 : `<button type="button" class="btn-ghost reading-btn" onclick="toggleReading('${id}', true)">📖 Das lese ich gerade</button>`;
         }
 
@@ -2783,7 +2787,7 @@
         let audioCtx = null;
 
         function updateSoundLabel() {
-            document.getElementById("soundLabel").textContent = soundOn ? "Ton an" : "Ton aus";
+            document.getElementById("soundLabel").textContent = soundOn ? "Ton: an" : "Ton: aus";
         }
 
         function playPage(volume = 0.07) {
