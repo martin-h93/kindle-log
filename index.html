@@ -4,11 +4,19 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#090e17">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Biblioteca">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>Mi Biblioteca 📖 · Kindle &amp; Bücher</title>
+    <link rel="icon" id="appIcon" href="data:,">
+    <link rel="apple-touch-icon" id="touchIcon">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
         @keyframes lavaGradient1 { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
         @keyframes idleBlink { 0%, 50% { opacity: 1; } 51%, 100% { opacity: 0; } }
+
+        html { font-size: calc(17px * var(--scale, 1)); }
 
         body {
             min-height: 100vh;
@@ -21,68 +29,74 @@
             display: flex;
             justify-content: center;
             align-items: flex-start;
-            padding: 32px 16px 64px;
+            padding: 1.5rem 0.9rem 4rem;
         }
         .shell {
             width: 100%;
             max-width: 780px;
             background: rgba(10, 12, 18, 0.88);
             border: 1px solid rgba(255, 255, 255, 0.08);
-            border-radius: 24px;
-            padding: 28px;
+            border-radius: 1.4rem;
+            padding: 1.5rem;
             box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
             backdrop-filter: blur(10px);
             -webkit-backdrop-filter: blur(10px);
         }
+        @media (max-width: 600px) { .shell { padding: 1.1rem; } }
         .term-tag {
             font-family: monospace, monospace;
-            font-size: 12px;
+            font-size: 0.72rem;
             color: rgba(255, 255, 255, 0.42);
-            margin-bottom: 10px;
+            margin-bottom: 0.6rem;
         }
         .term-cursor { animation: idleBlink 1s steps(1) infinite; }
         .top-row {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            gap: 12px;
-            margin-bottom: 20px;
+            gap: 0.7rem;
+            margin-bottom: 1.2rem;
             flex-wrap: wrap;
         }
-        h1 { font-size: 21px; font-weight: 600; }
-        .sub { font-size: 14px; color: rgba(255, 255, 255, 0.62); line-height: 1.5; margin-bottom: 20px; }
+        h1 { font-size: 1.3rem; font-weight: 600; }
+        .sub { font-size: 0.9rem; color: rgba(255, 255, 255, 0.62); line-height: 1.5; margin-bottom: 1.2rem; }
 
         label {
             display: block;
-            font-size: 12px;
+            font-size: 0.75rem;
             text-transform: uppercase;
             letter-spacing: 0.08em;
-            color: rgba(255, 255, 255, 0.55);
-            margin-bottom: 7px;
+            color: rgba(255, 255, 255, 0.58);
+            margin-bottom: 0.4rem;
         }
-        input[type="text"], input[type="password"], select {
+        input[type="text"], input[type="password"], input[type="date"], select, textarea {
             width: 100%;
+            min-height: 2.75rem;
             background: rgba(255, 255, 255, 0.05);
             border: 1px solid rgba(255, 255, 255, 0.12);
-            border-radius: 12px;
+            border-radius: 0.75rem;
             color: #fff;
             font-family: inherit;
-            font-size: 15px;
-            padding: 11px 14px;
+            font-size: 1rem;
+            padding: 0.6rem 0.85rem;
             outline: none;
             transition: border-color 0.2s;
         }
-        input:focus, select:focus { border-color: rgba(255, 255, 255, 0.4); }
+        input:focus, select:focus, textarea:focus { border-color: rgba(255, 255, 255, 0.4); }
         option { background: #0f121a; color: #fff; }
+        .check-row { display: flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; }
+        .check-row input { width: 1.3rem; height: 1.3rem; accent-color: #ff9f0a; flex-shrink: 0; }
+        .check-row span { font-size: 0.95rem; }
 
         button {
             border: none;
-            border-radius: 12px;
+            border-radius: 0.75rem;
             background: #fff;
             color: #090e17;
-            font-size: 14px;
+            font-size: 0.95rem;
             font-weight: 600;
-            padding: 11px 16px;
+            min-height: 2.75rem;
+            padding: 0.6rem 1rem;
             cursor: pointer;
             transition: opacity 0.2s, transform 0.12s ease;
         }
@@ -98,135 +112,176 @@
             color: #ff6961;
             border: 1px solid rgba(255, 59, 48, 0.28);
         }
+        .btn-ok {
+            background: rgba(52, 199, 89, 0.16);
+            color: #34c759;
+            border: 1px solid rgba(52, 199, 89, 0.3);
+        }
 
-        .login-box { max-width: 400px; margin: 12px auto; }
-        .login-box input { margin-bottom: 14px; }
-        .login-box button { width: 100%; padding: 13px; }
+        .login-box { max-width: 400px; margin: 0.7rem auto; }
+        .login-box input { margin-bottom: 0.9rem; }
+        .login-box button { width: 100%; padding: 0.8rem; }
 
         #appView { display: none; }
         .section {
             background: rgba(255, 255, 255, 0.03);
             border: 1px solid rgba(255, 255, 255, 0.07);
-            border-radius: 18px;
-            padding: 20px;
-            margin-bottom: 20px;
+            border-radius: 1.1rem;
+            padding: 1.2rem;
+            margin-bottom: 1.2rem;
         }
-        .section-title { font-size: 15px; font-weight: 600; margin-bottom: 14px; }
+        .section-title { font-size: 1rem; font-weight: 600; margin-bottom: 0.8rem; }
 
-        .search-row { display: flex; gap: 10px; margin-bottom: 14px; }
+        /* Statistik */
+        .stat-main { font-size: 1rem; margin-bottom: 0.6rem; }
+        .stat-main strong { font-size: 1.6rem; }
+        .progress { height: 0.6rem; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; margin-bottom: 0.7rem; }
+        .progress > div { height: 100%; background: linear-gradient(90deg, #34c759, #30d5c8); border-radius: 999px; transition: width 0.4s ease; }
+        .stat-row { display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+        .stat-pills { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+        .pill { font-size: 0.8rem; color: rgba(255, 255, 255, 0.7); background: rgba(255, 255, 255, 0.06); border-radius: 999px; padding: 0.25rem 0.7rem; }
+
+        /* Neu auf dem Kindle */
+        #freshSection { display: none; }
+        .fresh-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0.6rem; }
+        .fresh-card {
+            display: flex; gap: 0.7rem; align-items: center;
+            background: rgba(52, 199, 89, 0.07);
+            border: 1px solid rgba(52, 199, 89, 0.2);
+            border-radius: 0.8rem; padding: 0.6rem;
+        }
+
+        .search-row { display: flex; gap: 0.6rem; margin-bottom: 0.9rem; flex-wrap: wrap; }
+        .search-row input { flex: 1 1 12rem; width: auto; }
+        .search-row select { flex: 0 0 auto; width: auto; }
         .search-results {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-            gap: 10px;
-            margin-bottom: 10px;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 0.6rem;
+            margin-bottom: 0.6rem;
         }
         .search-pager {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 10px;
-            margin-bottom: 18px;
+            gap: 0.6rem;
+            margin-bottom: 1.1rem;
             flex-wrap: wrap;
         }
-        .search-pager button {
-            padding: 7px 12px;
-            font-size: 13px;
-            border-radius: 10px;
-        }
+        .search-pager button { padding: 0.4rem 0.8rem; min-height: 2.4rem; font-size: 0.85rem; border-radius: 0.65rem; }
         .hit-card {
             display: flex;
-            gap: 10px;
+            gap: 0.6rem;
             align-items: center;
             background: rgba(255, 255, 255, 0.04);
             border: 1px solid rgba(255, 255, 255, 0.09);
-            border-radius: 12px;
-            padding: 9px;
+            border-radius: 0.75rem;
+            padding: 0.55rem;
             cursor: pointer;
             text-align: left;
             color: inherit;
+            font-weight: 400;
         }
         .hit-card:hover { border-color: rgba(255, 255, 255, 0.3); }
 
         .form-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 12px;
-            margin-bottom: 12px;
+            gap: 0.8rem;
+            margin-bottom: 0.8rem;
         }
         .form-full { grid-column: 1 / -1; }
         @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
 
-        .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+        .filters { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.8rem; }
         .filter-btn.active { background: #fff; color: #090e17; }
 
         .log-controls {
             display: grid;
             grid-template-columns: 1fr auto auto;
-            gap: 10px;
-            margin-bottom: 14px;
+            gap: 0.6rem;
+            margin-bottom: 0.9rem;
             align-items: center;
         }
-        .log-controls select {
-            width: auto;
-            padding: 9px 12px;
-            font-size: 14px;
-        }
+        .log-controls select { width: auto; font-size: 0.9rem; }
         @media (max-width: 680px) {
             .log-controls { grid-template-columns: 1fr; }
             .log-controls select { width: 100%; }
         }
 
-        .book-list { display: flex; flex-direction: column; gap: 10px; }
+        .book-list { display: flex; flex-direction: column; gap: 0.65rem; }
         .book-item {
             display: flex;
-            gap: 14px;
+            gap: 0.85rem;
             align-items: flex-start;
             background: rgba(255, 255, 255, 0.03);
             border: 1px solid rgba(255, 255, 255, 0.07);
-            border-radius: 14px;
-            padding: 13px;
+            border-radius: 0.9rem;
+            padding: 0.8rem;
         }
+        .book-item.prio { border-color: rgba(255, 159, 10, 0.4); }
         .cover-thumb {
-            width: 44px;
-            height: 64px;
-            border-radius: 7px;
+            width: 2.8rem;
+            height: 4rem;
+            border-radius: 0.45rem;
             object-fit: cover;
             flex-shrink: 0;
             background: rgba(255, 255, 255, 0.06);
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 18px;
+            font-size: 1.1rem;
             color: rgba(255, 255, 255, 0.35);
         }
         .book-body { flex: 1; min-width: 0; }
-        .book-title { font-size: 15px; font-weight: 600; }
-        .book-meta { font-size: 13px; color: rgba(255, 255, 255, 0.6); margin-top: 2px; }
-        .book-note { font-size: 13px; color: rgba(255, 255, 255, 0.78); margin-top: 6px; }
-        .book-actions { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
+        .book-title { font-size: 1rem; font-weight: 600; }
+        .book-meta { font-size: 0.85rem; color: rgba(255, 255, 255, 0.6); margin-top: 0.1rem; }
+        .book-note { font-size: 0.9rem; color: rgba(255, 255, 255, 0.78); margin-top: 0.4rem; }
+        .book-actions { display: flex; gap: 0.45rem; flex-wrap: wrap; margin-top: 0.65rem; align-items: center; }
         .book-actions button, .book-actions select {
-            padding: 6px 10px;
-            font-size: 12px;
-            border-radius: 9px;
+            padding: 0.35rem 0.75rem;
+            min-height: 2.4rem;
+            font-size: 0.85rem;
+            border-radius: 0.6rem;
             width: auto;
         }
 
         .badge {
             display: inline-block;
-            font-size: 11px;
+            font-size: 0.7rem;
             font-weight: 600;
-            padding: 3px 8px;
+            padding: 0.15rem 0.5rem;
             border-radius: 999px;
-            margin-left: 8px;
+            margin-left: 0.4rem;
             vertical-align: middle;
         }
         .b-wish { background: rgba(255, 159, 10, 0.16); color: #ff9f0a; }
         .b-kindle { background: rgba(52, 199, 89, 0.16); color: #34c759; }
         .b-read { background: rgba(142, 142, 147, 0.2); color: rgba(255, 255, 255, 0.72); }
+        .b-lang { background: rgba(255, 255, 255, 0.08); color: rgba(255, 255, 255, 0.8); }
 
-        .msg { font-size: 13px; margin-top: 10px; }
+        .msg { font-size: 0.85rem; margin-top: 0.6rem; }
         .msg.err { color: #ff6961; }
         .msg.ok { color: #34c759; }
+
+        .admin-only { display: none; }
+        body.is-admin .admin-only { display: block; }
+        body.is-admin .admin-only.flex { display: flex; }
+
+        /* Bearbeiten-Dialog */
+        dialog {
+            margin: auto;
+            width: min(92vw, 520px);
+            background: #0f121a;
+            color: rgba(255, 255, 255, 0.92);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 1.1rem;
+            padding: 1.3rem;
+            max-height: 92vh;
+            overflow-y: auto;
+        }
+        dialog::backdrop { background: rgba(0, 0, 0, 0.65); }
+        .dialog-actions { display: flex; gap: 0.6rem; justify-content: flex-end; margin-top: 1rem; }
     </style>
 </head>
 <body>
@@ -250,16 +305,32 @@
                     <h1>Kindle-Wünsche &amp; Bücherlog</h1>
                     <div class="book-meta" id="roleLabel"></div>
                 </div>
-                <div style="display:flex;gap:8px;">
+                <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+                    <button type="button" class="btn-ghost" id="sizeBtn" aria-label="Schriftgröße ändern" title="Schriftgröße">Aa</button>
                     <button type="button" class="btn-ghost" id="refreshBtn">Aktualisieren</button>
                     <button type="button" class="btn-ghost" id="logoutBtn">Ausloggen</button>
                 </div>
             </div>
 
+            <div class="section" id="statsSection">
+                <div id="statsBody"></div>
+            </div>
+
+            <div class="section" id="freshSection">
+                <div class="section-title">✨ Neu auf deinem Kindle</div>
+                <div class="fresh-list" id="freshList"></div>
+            </div>
+
             <div class="section">
                 <div class="section-title">Buch suchen oder eintragen</div>
                 <div class="search-row">
-                    <input type="text" id="searchQuery" placeholder="Titel oder Autor bei Open Library suchen...">
+                    <input type="text" id="searchQuery" placeholder="Titel, Autor oder ISBN suchen...">
+                    <select id="searchLang" aria-label="Sprache der Suche">
+                        <option value="">Alle Sprachen</option>
+                        <option value="es">🇪🇸 Español</option>
+                        <option value="de">🇩🇪 Deutsch</option>
+                        <option value="en">🇬🇧 English</option>
+                    </select>
                     <button type="button" class="btn-ghost" id="searchBtn">Suchen</button>
                 </div>
                 <div class="search-results" id="searchResults"></div>
@@ -283,18 +354,35 @@
                         <input type="text" id="bookYear" inputmode="numeric" maxlength="4" placeholder="z. B. 2024">
                     </div>
                     <div>
+                        <label for="bookLanguage">Sprache</label>
+                        <select id="bookLanguage">
+                            <option value="">Egal / unbekannt</option>
+                            <option value="es">🇪🇸 Español</option>
+                            <option value="de">🇩🇪 Deutsch</option>
+                            <option value="en">🇬🇧 English</option>
+                        </select>
+                    </div>
+                    <div>
                         <label for="bookStatus">Status</label>
                         <select id="bookStatus">
                             <option value="wish">Wunsch (für Kindle)</option>
-                            <option value="kindle">Auf dem Kindle</option>
+                            <option value="kindle" id="optKindle">Auf dem Kindle</option>
                             <option value="read">Bereits gelesen</option>
                         </select>
                     </div>
+                    <div>
+                        <label>Priorität</label>
+                        <label class="check-row" style="text-transform:none;letter-spacing:0;margin:0;">
+                            <input type="checkbox" id="bookPriority">
+                            <span>⭐ Besonders wichtig</span>
+                        </label>
+                    </div>
                     <div class="form-full">
                         <label for="bookNote">Notiz / Wunschhinweis</label>
-                        <input type="text" id="bookNote" placeholder="z. B. en español por favor">
+                        <input type="text" id="bookNote" placeholder="z. B. gern als Taschenbuch-Ausgabe">
                     </div>
                     <input type="hidden" id="bookCoverId">
+                    <input type="hidden" id="bookCoverUrl">
                     <div class="form-full">
                         <button type="submit" id="saveBookBtn">Eintrag speichern</button>
                         <div class="msg" id="formMsg"></div>
@@ -303,9 +391,10 @@
             </div>
 
             <div class="section">
-                <div class="top-row" style="margin-bottom:12px;">
+                <div class="top-row" style="margin-bottom:0.8rem;">
                     <div class="section-title" style="margin-bottom:0;">Bücherlog</div>
-                    <div id="adminControls" style="display:none;gap:8px;">
+                    <div class="admin-only flex" style="gap:0.5rem;flex-wrap:wrap;">
+                        <button type="button" class="btn-ghost" id="exportBtn">Backup herunterladen</button>
                         <button type="button" class="btn-ghost" id="cleanupReadBtn">Gelesene bereinigen</button>
                     </div>
                 </div>
@@ -325,6 +414,7 @@
                     <select id="logSortSelect" aria-label="Bücherlog sortieren">
                         <option value="createdAt_desc">Hinzugefügt am (neu → alt)</option>
                         <option value="createdAt_asc">Hinzugefügt am (alt → neu)</option>
+                        <option value="priority_first">⭐ Wichtige zuerst</option>
                         <option value="title_asc">Name (A → Z)</option>
                         <option value="title_desc">Name (Z → A)</option>
                         <option value="year_desc">Jahr (neu → alt)</option>
@@ -337,23 +427,107 @@
         </div>
     </div>
 
+    <dialog id="editDialog">
+        <form id="editForm">
+            <div class="section-title" id="editHeading">Eintrag bearbeiten</div>
+            <div class="form-grid">
+                <div class="admin-only form-full">
+                    <label for="editTitle">Titel</label>
+                    <input type="text" id="editTitle">
+                </div>
+                <div class="admin-only">
+                    <label for="editAuthor">Autor</label>
+                    <input type="text" id="editAuthor">
+                </div>
+                <div class="admin-only">
+                    <label for="editYear">Erscheinungsjahr</label>
+                    <input type="text" id="editYear" inputmode="numeric" maxlength="4">
+                </div>
+                <div>
+                    <label for="editLanguage">Sprache</label>
+                    <select id="editLanguage">
+                        <option value="">Egal / unbekannt</option>
+                        <option value="es">🇪🇸 Español</option>
+                        <option value="de">🇩🇪 Deutsch</option>
+                        <option value="en">🇬🇧 English</option>
+                    </select>
+                </div>
+                <div>
+                    <label>Priorität</label>
+                    <label class="check-row" style="text-transform:none;letter-spacing:0;margin:0;">
+                        <input type="checkbox" id="editPriority">
+                        <span>⭐ Besonders wichtig</span>
+                    </label>
+                </div>
+                <div class="admin-only">
+                    <label for="editStatus">Status</label>
+                    <select id="editStatus">
+                        <option value="wish">Wunsch</option>
+                        <option value="kindle">Auf dem Kindle</option>
+                        <option value="read">Gelesen</option>
+                    </select>
+                </div>
+                <div class="admin-only">
+                    <label for="editKindleDate">Kindle-Datum</label>
+                    <input type="date" id="editKindleDate">
+                </div>
+                <div class="form-full">
+                    <label for="editNote">Notiz</label>
+                    <input type="text" id="editNote" placeholder="Notiz / Wunschhinweis">
+                </div>
+            </div>
+            <div class="msg err" id="editMsg"></div>
+            <div class="dialog-actions">
+                <button type="button" class="btn-ghost" id="editCancel">Abbrechen</button>
+                <button type="submit" id="editSave">Speichern</button>
+            </div>
+        </form>
+    </dialog>
+
     <script>
         const WORKER_URL = "https://kindle-log-worker.martinhoelters93.workers.dev";
         const TOKEN_KEY = "kindle_nartim_token";
+        const SCALE_KEY = "kindle_nartim_scale";
         const AUTO_REFRESH_MS = 30000;
         const SEARCH_LIMIT = 6;
+        const FRESH_DAYS = 14;
+        const SCALES = [1, 1.15, 1.3];
+        const LANG_BADGE = { es: "🇪🇸 ES", de: "🇩🇪 DE", en: "🇬🇧 EN" };
+        const LANGS = ["es", "de", "en"];
+        const OL_LANG = { es: "spa", de: "ger", en: "eng" };
+        const STATUS_LABEL = { wish: "Wunsch", kindle: "Auf dem Kindle", read: "Gelesen" };
 
-        let currentToken = localStorage.getItem(TOKEN_KEY) || "";
+        /* ---------- Storage-Helfer (Safari-privat etc.) ---------- */
+        function lsGet(key) { try { return localStorage.getItem(key); } catch { return null; } }
+        function lsSet(key, val) { try { localStorage.setItem(key, val); } catch {} }
+        function lsRemove(key) { try { localStorage.removeItem(key); } catch {} }
+
+        /* ---------- Login per Link: nartim.de/…/#t=TOKEN ---------- */
+        (function consumeTokenFromHash() {
+            const m = location.hash.match(/[#&]t=([^&]+)/);
+            if (!m) return;
+            try {
+                const t = decodeURIComponent(m[1]).trim();
+                if (t) lsSet(TOKEN_KEY, t);
+            } catch {}
+            history.replaceState(null, "", location.pathname + location.search);
+        })();
+
+        let currentToken = lsGet(TOKEN_KEY) || "";
         let currentRole = "mama";
         let books = [];
+        let settings = { goal: 0 };
         let activeFilter = "all";
         let activeAuthorFilter = "all";
         let logSearchQuery = "";
         let activeSort = "createdAt_desc";
         let autoRefreshTimer = null;
         let isRefreshing = false;
+        let editingId = null;
 
         let lastSearchQuery = "";
+        let lastSearchLang = "";
+        let lastSource = "";
         let currentSearchPage = 1;
         let totalSearchPages = 1;
 
@@ -370,14 +544,46 @@
         const prevPageBtn = document.getElementById("prevPageBtn");
         const nextPageBtn = document.getElementById("nextPageBtn");
         const searchPageInfo = document.getElementById("searchPageInfo");
+        const editDialog = document.getElementById("editDialog");
 
+        /* ---------- App-Icon (für „Zum Home-Bildschirm“) ---------- */
+        (function setupIcon() {
+            try {
+                const c = document.createElement("canvas");
+                c.width = c.height = 192;
+                const ctx = c.getContext("2d");
+                ctx.fillStyle = "#150917";
+                ctx.fillRect(0, 0, 192, 192);
+                ctx.font = "110px serif";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillText("📖", 96, 104);
+                const url = c.toDataURL("image/png");
+                document.getElementById("touchIcon").href = url;
+                document.getElementById("appIcon").href = url;
+            } catch {}
+        })();
+
+        /* ---------- Schriftgröße ---------- */
+        function applyScale(i) {
+            document.documentElement.style.setProperty("--scale", SCALES[i]);
+        }
+        let scaleIndex = Math.max(0, Math.min(SCALES.length - 1, parseInt(lsGet(SCALE_KEY), 10) || 0));
+        applyScale(scaleIndex);
+        document.getElementById("sizeBtn").addEventListener("click", () => {
+            scaleIndex = (scaleIndex + 1) % SCALES.length;
+            lsSet(SCALE_KEY, String(scaleIndex));
+            applyScale(scaleIndex);
+        });
+
+        /* ---------- Helfer ---------- */
         function escapeHtml(str) {
             return String(str || "").replace(/[&<>"']/g, (m) => ({
                 "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
             }[m]));
         }
 
-        async function api(payload = null) {
+        async function api(payload = null, query = "") {
             const opts = {
                 headers: {
                     "Authorization": `Bearer ${currentToken}`,
@@ -388,21 +594,31 @@
                 opts.method = "POST";
                 opts.body = JSON.stringify(payload);
             }
-            const res = await fetch(WORKER_URL, opts);
+            const res = await fetch(WORKER_URL + query, opts);
             if (res.status === 401) {
                 throw new Error("UNAUTHORIZED");
             }
-            const data = await res.json();
+            let data = {};
+            try { data = await res.json(); } catch {}
             if (!res.ok) {
-                throw new Error(data.error || "API_ERROR");
+                const err = new Error(data.error || "API_ERROR");
+                err.status = res.status;
+                err.data = data;
+                throw err;
             }
             return data;
         }
 
-        function renderCover(coverId, title) {
-            if (coverId) {
-                const url = `https://covers.openlibrary.org/b/id/${encodeURIComponent(coverId)}-M.jpg`;
-                return `<img class="cover-thumb" src="${url}" alt="${escapeHtml(title)}" onerror="this.outerHTML='<div class=cover-thumb>📖</div>'">`;
+        function coverSrc(b) {
+            if (b.coverUrl) return b.coverUrl;
+            if (b.coverId) return `https://covers.openlibrary.org/b/id/${encodeURIComponent(b.coverId)}-M.jpg`;
+            return "";
+        }
+
+        function renderCover(b) {
+            const src = coverSrc(b);
+            if (src) {
+                return `<img class="cover-thumb" src="${escapeHtml(src)}" alt="${escapeHtml(b.title)}" loading="lazy" onerror="this.outerHTML='<div class=cover-thumb>📖</div>'">`;
             }
             return `<div class="cover-thumb">📖</div>`;
         }
@@ -418,6 +634,88 @@
             return `<span class="badge b-wish">Wunsch</span>`;
         }
 
+        function renderExtraBadges(b) {
+            let html = "";
+            if (b.language && LANG_BADGE[b.language]) html += `<span class="badge b-lang">${LANG_BADGE[b.language]}</span>`;
+            if (b.priority) html += `<span class="badge b-wish">⭐ wichtig</span>`;
+            return html;
+        }
+
+        /* ---------- Rollen-UI ---------- */
+        function applyRoleUI() {
+            document.body.classList.toggle("is-admin", currentRole === "admin");
+            document.getElementById("optKindle").hidden = currentRole !== "admin";
+            document.getElementById("optKindle").disabled = currentRole !== "admin";
+            const sel = document.getElementById("bookStatus");
+            if (currentRole !== "admin" && sel.value === "kindle") sel.value = "wish";
+            document.getElementById("roleLabel").textContent =
+                currentRole === "admin" ? "Angemeldet als Admin" : "Angemeldet";
+        }
+
+        /* ---------- Statistik & „Neu auf dem Kindle“ ---------- */
+        function renderStats() {
+            const year = String(new Date().getFullYear());
+            const readThisYear = books.filter((b) =>
+                b.status === "read" && String(b.readDate || b.updatedAt || "").slice(0, 4) === year
+            ).length;
+            const wishCount = books.filter((b) => b.status === "wish").length;
+            const kindleCount = books.filter((b) => b.status === "kindle").length;
+            const readTotal = books.filter((b) => b.status === "read").length;
+            const goal = Number(settings.goal) || 0;
+
+            let html = `<div class="stat-main"><strong>${readThisYear}</strong> ${goal ? `von ${goal} ` : ""}Bücher ${year} gelesen</div>`;
+            if (goal) {
+                const pct = Math.min(100, Math.round((readThisYear / goal) * 100));
+                html += `<div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><div style="width:${pct}%"></div></div>`;
+            }
+            html += `<div class="stat-row">
+                <div class="stat-pills">
+                    <span class="pill">📝 ${wishCount} Wünsche offen</span>
+                    <span class="pill">📱 ${kindleCount} auf dem Kindle</span>
+                    <span class="pill">✅ ${readTotal} gelesen insgesamt</span>
+                </div>
+                <button type="button" class="btn-ghost" onclick="setGoal()">${goal ? "Ziel ändern" : "Leseziel setzen"}</button>
+            </div>`;
+            document.getElementById("statsBody").innerHTML = html;
+        }
+
+        window.setGoal = async () => {
+            const input = prompt("Wie viele Bücher möchtest du dieses Jahr lesen? (0 = kein Ziel)", settings.goal || "");
+            if (input === null) return;
+            const goal = parseInt(input, 10);
+            if (!Number.isFinite(goal) || goal < 0) { alert("Bitte eine Zahl eingeben."); return; }
+            try {
+                const data = await api({ action: "set_goal", goal });
+                settings = data.settings || settings;
+                renderStats();
+            } catch {
+                alert("Ziel konnte nicht gespeichert werden.");
+            }
+        };
+
+        function renderFresh() {
+            const section = document.getElementById("freshSection");
+            const cutoff = new Date(Date.now() - FRESH_DAYS * 86400000).toISOString().slice(0, 10);
+            const fresh = books
+                .filter((b) => b.status === "kindle" && b.kindleDate && b.kindleDate >= cutoff)
+                .sort((a, b) => b.kindleDate.localeCompare(a.kindleDate));
+            if (!fresh.length) {
+                section.style.display = "none";
+                return;
+            }
+            section.style.display = "block";
+            document.getElementById("freshList").innerHTML = fresh.map((b) => `
+                <div class="fresh-card">
+                    ${renderCover(b)}
+                    <div>
+                        <div class="book-title">${escapeHtml(b.title)}</div>
+                        <div class="book-meta">${escapeHtml(b.author || "Unbekannter Autor")} · ${escapeHtml(b.kindleDate)}</div>
+                    </div>
+                </div>
+            `).join("");
+        }
+
+        /* ---------- Log ---------- */
         function syncAuthorFilterOptions() {
             const authorMap = new Map();
             let hasUnknownAuthor = false;
@@ -471,10 +769,11 @@
                 }
 
                 if (!q) return true;
-                const haystack = [b.title, b.author, b.year, b.note].filter(Boolean).join(" ").toLowerCase();
+                const haystack = [b.title, b.author, b.year, b.note, b.language].filter(Boolean).join(" ").toLowerCase();
                 return haystack.includes(q);
             });
 
+            const byCreated = (a, b) => (Date.parse(b.createdAt || "") || 0) - (Date.parse(a.createdAt || "") || 0);
             const sorted = [...filtered];
             sorted.sort((a, b) => {
                 if (activeSort === "title_asc" || activeSort === "title_desc") {
@@ -491,12 +790,45 @@
                     if (!validB) return -1;
                     return activeSort === "year_desc" ? yb - ya : ya - yb;
                 }
-                const ta = Date.parse(a.createdAt || "") || 0;
-                const tb = Date.parse(b.createdAt || "") || 0;
-                return activeSort === "createdAt_asc" ? ta - tb : tb - ta;
+                if (activeSort === "priority_first") {
+                    const pa = a.priority ? 1 : 0;
+                    const pb = b.priority ? 1 : 0;
+                    if (pa !== pb) return pb - pa;
+                    return byCreated(a, b);
+                }
+                if (activeSort === "createdAt_asc") return -byCreated(a, b);
+                return byCreated(a, b);
             });
 
             return sorted;
+        }
+
+        function renderActions(b) {
+            const id = escapeHtml(b.id);
+            const btn = (label, onclick, cls = "btn-ghost") =>
+                `<button type="button" class="${cls}" onclick="${onclick}">${label}</button>`;
+            const parts = [];
+
+            if (currentRole === "admin") {
+                parts.push(`
+                    <select aria-label="Status ändern" onchange="changeStatus('${id}', this.value)">
+                        <option value="wish" ${b.status === "wish" ? "selected" : ""}>Wunsch</option>
+                        <option value="kindle" ${b.status === "kindle" ? "selected" : ""}>Auf dem Kindle</option>
+                        <option value="read" ${b.status === "read" ? "selected" : ""}>Gelesen</option>
+                    </select>`);
+                if (b.status === "wish") parts.push(btn("Auf Kindle legen", `changeStatus('${id}', 'kindle')`));
+                parts.push(btn("Bearbeiten", `openEdit('${id}')`));
+                parts.push(btn("Löschen", `deleteBook('${id}')`, "btn-danger"));
+            } else {
+                if (b.status === "read") {
+                    parts.push(btn("↩ Doch nicht gelesen", `changeStatus('${id}', '${b.kindleDate ? "kindle" : "wish"}')`));
+                } else {
+                    parts.push(btn("✓ Gelesen", `changeStatus('${id}', 'read')`, "btn-ok"));
+                }
+                parts.push(btn("Details ändern", `openEdit('${id}')`));
+                if (b.status === "wish") parts.push(btn("Löschen", `deleteBook('${id}')`, "btn-danger"));
+            }
+            return parts.join("");
         }
 
         function renderBooks() {
@@ -512,41 +844,37 @@
             }
 
             bookListEl.innerHTML = visibleBooks.map((b) => {
-                const adminEditBtn = currentRole === "admin"
-                    ? `<button type="button" class="btn-ghost" onclick="adminEdit('${escapeHtml(b.id)}')">Bearbeiten</button>`
-                    : "";
                 const yearSuffix = b.year ? ` (${escapeHtml(b.year)})` : "";
-
                 return `
-                    <div class="book-item">
-                        ${renderCover(b.coverId, b.title)}
+                    <div class="book-item${b.priority ? " prio" : ""}">
+                        ${renderCover(b)}
                         <div class="book-body">
-                            <div class="book-title">${escapeHtml(b.title)}${yearSuffix} ${renderBadge(b)}</div>
+                            <div class="book-title">${escapeHtml(b.title)}${yearSuffix} ${renderBadge(b)}${renderExtraBadges(b)}</div>
                             <div class="book-meta">${escapeHtml(b.author || "Unbekannter Autor")} · hinzugefügt ${escapeHtml((b.createdAt || "").slice(0, 10))}</div>
                             ${b.note ? `<div class="book-note">${escapeHtml(b.note)}</div>` : ""}
-                            <div class="book-actions">
-                                <select aria-label="Status ändern" onchange="changeStatus('${escapeHtml(b.id)}', this.value)">
-                                    <option value="wish" ${b.status === "wish" ? "selected" : ""}>Wunsch</option>
-                                    <option value="kindle" ${b.status === "kindle" ? "selected" : ""}>Auf dem Kindle</option>
-                                    <option value="read" ${b.status === "read" ? "selected" : ""}>Gelesen</option>
-                                </select>
-                                ${b.status === "wish" ? `<button type="button" class="btn-ghost" onclick="changeStatus('${escapeHtml(b.id)}', 'kindle')">Auf Kindle legen</button>` : ""}
-                                ${adminEditBtn}
-                                <button type="button" class="btn-danger" onclick="deleteBook('${escapeHtml(b.id)}')">Löschen</button>
-                            </div>
+                            <div class="book-actions">${renderActions(b)}</div>
                         </div>
                     </div>
                 `;
             }).join("");
         }
 
+        function renderAll() {
+            applyRoleUI();
+            renderStats();
+            renderFresh();
+            renderBooks();
+        }
+
+        /* ---------- Aktionen ---------- */
         window.changeStatus = async (id, status) => {
             try {
                 const data = await api({ action: "update_status", id, status });
                 books = data.books || [];
-                renderBooks();
+                renderAll();
             } catch (e) {
                 alert("Fehler beim Aktualisieren des Status.");
+                renderAll();
             }
         };
 
@@ -555,45 +883,65 @@
             try {
                 const data = await api({ action: "delete", id });
                 books = data.books || [];
-                renderBooks();
+                renderAll();
             } catch (e) {
                 alert("Fehler beim Löschen.");
             }
         };
 
-        window.adminEdit = async (id) => {
-            const book = books.find((x) => x.id === id);
-            if (!book) return;
-            const title = prompt("Titel anpassen:", book.title);
-            if (title === null) return;
-            const author = prompt("Autor anpassen:", book.author || "");
-            if (author === null) return;
-            const year = prompt("Erscheinungsjahr anpassen:", book.year || "");
-            if (year === null) return;
-            const note = prompt("Notiz anpassen:", book.note || "");
-            if (note === null) return;
-            const kindleDate = prompt("Kindle-Datum (YYYY-MM-DD):", book.kindleDate || "");
-            if (kindleDate === null) return;
-
-            try {
-                const data = await api({
-                    action: "edit_book",
-                    id,
-                    title,
-                    author,
-                    year: year.trim(),
-                    note,
-                    kindleDate,
-                    status: book.status,
-                });
-                books = data.books || [];
-                renderBooks();
-            } catch (e) {
-                alert("Fehler beim Speichern.");
-            }
+        window.openEdit = (id) => {
+            const b = books.find((x) => x.id === id);
+            if (!b) return;
+            editingId = id;
+            document.getElementById("editHeading").textContent = currentRole === "admin" ? "Eintrag bearbeiten" : "Details ändern";
+            document.getElementById("editTitle").value = b.title || "";
+            document.getElementById("editAuthor").value = b.author || "";
+            document.getElementById("editYear").value = b.year || "";
+            document.getElementById("editLanguage").value = b.language || "";
+            document.getElementById("editPriority").checked = Boolean(b.priority);
+            document.getElementById("editStatus").value = b.status || "wish";
+            document.getElementById("editKindleDate").value = b.kindleDate || "";
+            document.getElementById("editNote").value = b.note || "";
+            document.getElementById("editMsg").textContent = "";
+            editDialog.showModal();
         };
 
+        document.getElementById("editCancel").addEventListener("click", () => editDialog.close());
+
+        document.getElementById("editForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            if (!editingId) return;
+            const msg = document.getElementById("editMsg");
+            msg.textContent = "";
+            const common = {
+                id: editingId,
+                note: document.getElementById("editNote").value.trim(),
+                language: document.getElementById("editLanguage").value,
+                priority: document.getElementById("editPriority").checked,
+            };
+            try {
+                const payload = currentRole === "admin"
+                    ? {
+                        action: "edit_book",
+                        ...common,
+                        title: document.getElementById("editTitle").value.trim(),
+                        author: document.getElementById("editAuthor").value.trim(),
+                        year: document.getElementById("editYear").value.trim(),
+                        status: document.getElementById("editStatus").value,
+                        kindleDate: document.getElementById("editKindleDate").value,
+                    }
+                    : { action: "update_note", ...common };
+                const data = await api(payload);
+                books = data.books || [];
+                editDialog.close();
+                renderAll();
+            } catch {
+                msg.textContent = "Speichern fehlgeschlagen.";
+            }
+        });
+
         function isUserEditing() {
+            if (editDialog.open) return true;
             const el = document.activeElement;
             if (!el) return false;
             const tag = el.tagName;
@@ -604,13 +952,10 @@
             const data = await api();
             currentRole = data.role || "mama";
             books = data.books || [];
+            settings = data.settings || { goal: 0 };
             loginView.style.display = "none";
             appView.style.display = "block";
-            document.getElementById("roleLabel").textContent =
-                currentRole === "admin" ? "Angemeldet als Admin" : "Angemeldet";
-            document.getElementById("adminControls").style.display =
-                currentRole === "admin" ? "flex" : "none";
-            renderBooks();
+            renderAll();
         }
 
         async function refreshBooks({ silent = false } = {}) {
@@ -654,93 +999,171 @@
             }
         }
 
+        /* ---------- Buchsuche (Google Books, Fallback Open Library) ---------- */
         function updateSearchPager() {
             if (!lastSearchQuery || totalSearchPages <= 1) {
                 searchPager.style.display = "none";
                 return;
             }
             searchPager.style.display = "flex";
-            searchPageInfo.textContent = `Seite ${currentSearchPage} von ${totalSearchPages}`;
+            searchPageInfo.textContent = `Seite ${currentSearchPage} von ${totalSearchPages} · ${lastSource === "google" ? "Google Books" : "Open Library"}`;
             prevPageBtn.disabled = currentSearchPage <= 1;
             nextPageBtn.disabled = currentSearchPage >= totalSearchPages;
         }
 
-        async function runBookSearch(query, page = 1) {
+        async function searchGoogle(q, page, lang) {
+            const digits = q.replace(/[\s-]/g, "");
+            const isIsbn = /^(\d{9}[\dXx]|\d{13})$/.test(digits);
+            const query = isIsbn ? `isbn:${digits}` : q;
+            const url = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}`
+                + `&maxResults=${SEARCH_LIMIT}&startIndex=${(page - 1) * SEARCH_LIMIT}&printType=books`
+                + (lang ? `&langRestrict=${lang}` : "");
+            const res = await fetch(url);
+            if (!res.ok) throw new Error("google");
+            const json = await res.json();
+            const seen = new Set();
+            const items = [];
+            (json.items || []).forEach((it) => {
+                const v = it.volumeInfo || {};
+                if (!v.title) return;
+                const author = (v.authors && v.authors[0]) || "";
+                const key = `${v.title}|${author}`.toLowerCase();
+                if (seen.has(key)) return;
+                seen.add(key);
+                const thumb = (v.imageLinks && (v.imageLinks.thumbnail || v.imageLinks.smallThumbnail)) || "";
+                items.push({
+                    title: v.title,
+                    author,
+                    year: (v.publishedDate || "").slice(0, 4),
+                    coverUrl: thumb.replace(/^http:/, "https:").replace("&edge=curl", ""),
+                    coverId: "",
+                    language: v.language || "",
+                });
+            });
+            const total = Number(json.totalItems || 0);
+            const totalPages = total > 0 ? Math.min(10, Math.max(1, Math.ceil(total / SEARCH_LIMIT))) : 1;
+            return { items, totalPages };
+        }
+
+        async function searchOpenLibrary(q, page, lang) {
+            const url = `https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=${SEARCH_LIMIT}&page=${page}`
+                + (lang && OL_LANG[lang] ? `&language=${OL_LANG[lang]}` : "");
+            const res = await fetch(url);
+            if (!res.ok) throw new Error("ol");
+            const json = await res.json();
+            const docs = json.docs || [];
+            const numFound = Number(json.numFound || 0);
+            const items = docs.map((d) => ({
+                title: d.title || "",
+                author: (d.author_name && d.author_name[0]) || "",
+                year: d.first_publish_year ? String(d.first_publish_year) : "",
+                coverUrl: "",
+                coverId: d.cover_i ? String(d.cover_i) : "",
+                language: "",
+            })).filter((i) => i.title);
+            const totalPages = numFound > 0
+                ? Math.max(1, Math.ceil(numFound / SEARCH_LIMIT))
+                : (docs.length === SEARCH_LIMIT ? page + 1 : page);
+            return { items, totalPages };
+        }
+
+        async function runBookSearch(query, page = 1, lang = null) {
             const box = document.getElementById("searchResults");
             const q = String(query || "").trim();
             if (!q) return;
 
+            const searchLang = lang === null ? document.getElementById("searchLang").value : lang;
+            if (page === 1) lastSource = "";
             lastSearchQuery = q;
+            lastSearchLang = searchLang;
             currentSearchPage = page;
             searchPager.style.display = "none";
-            box.innerHTML = `<div class="book-meta">Suche bei Open Library (Seite ${page})...</div>`;
+            box.innerHTML = `<div class="book-meta">Suche läuft (Seite ${page})...</div>`;
 
-            try {
-                const url = `https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=${SEARCH_LIMIT}&page=${page}`;
-                const res = await fetch(url);
-                const json = await res.json();
-                const docs = json.docs || [];
-                const numFound = Number(json.numFound || 0);
-                totalSearchPages = numFound > 0 ? Math.max(1, Math.ceil(numFound / SEARCH_LIMIT)) : (docs.length === SEARCH_LIMIT ? page + 1 : page);
+            const order = page > 1 && lastSource ? [lastSource] : ["google", "ol"];
+            let result = null;
+            let usedSource = "";
+            let anySourceWorked = false;
 
-                if (!docs.length) {
-                    box.innerHTML = `<div class="book-meta">Keine Treffer auf dieser Seite – du kannst das Buch unten manuell eintragen.</div>`;
-                    updateSearchPager();
-                    return;
-                }
+            for (const src of order) {
+                try {
+                    const r = src === "google"
+                        ? await searchGoogle(q, page, searchLang)
+                        : await searchOpenLibrary(q, page, searchLang);
+                    anySourceWorked = true;
+                    if (r.items.length) {
+                        result = r;
+                        usedSource = src;
+                        break;
+                    }
+                } catch {}
+            }
 
-                box.innerHTML = "";
-                docs.forEach((d) => {
-                    const author = (d.author_name && d.author_name[0]) || "";
-                    const year = d.first_publish_year ? String(d.first_publish_year) : "";
-                    const coverId = d.cover_i || "";
-                    const btn = document.createElement("button");
-                    btn.type = "button";
-                    btn.className = "hit-card";
-                    btn.innerHTML = `
-                        ${renderCover(coverId, d.title)}
-                        <div>
-                            <div style="font-size:13px;font-weight:600;">${escapeHtml(d.title)}</div>
-                            <div class="book-meta">${escapeHtml(author || "Unbekannt")} ${year ? `(${escapeHtml(year)})` : ""}</div>
-                        </div>
-                    `;
-                    btn.addEventListener("click", () => {
-                        document.getElementById("bookTitle").value = d.title || "";
-                        document.getElementById("bookAuthor").value = author;
-                        document.getElementById("bookYear").value = year;
-                        document.getElementById("bookCoverId").value = coverId;
-                        box.innerHTML = `<div class="msg ok">Übernommen – unten speichern klicken.</div>`;
-                        searchPager.style.display = "none";
-                    });
-                    box.appendChild(btn);
-                });
-
-                updateSearchPager();
-            } catch {
+            if (!anySourceWorked) {
                 box.innerHTML = `<div class="msg err">Suche fehlgeschlagen. Manuelle Eingabe unten ist weiterhin möglich.</div>`;
                 searchPager.style.display = "none";
+                return;
             }
+
+            if (!result) {
+                box.innerHTML = `<div class="book-meta">Keine Treffer – du kannst das Buch unten manuell eintragen.</div>`;
+                totalSearchPages = page;
+                updateSearchPager();
+                return;
+            }
+
+            lastSource = usedSource;
+            totalSearchPages = result.totalPages;
+            box.innerHTML = "";
+            result.items.forEach((d) => {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "hit-card";
+                btn.innerHTML = `
+                    ${renderCover(d)}
+                    <div>
+                        <div style="font-size:0.85rem;font-weight:600;">${escapeHtml(d.title)}</div>
+                        <div class="book-meta">${escapeHtml(d.author || "Unbekannt")} ${d.year ? `(${escapeHtml(d.year)})` : ""}</div>
+                    </div>
+                `;
+                btn.addEventListener("click", () => {
+                    document.getElementById("bookTitle").value = d.title || "";
+                    document.getElementById("bookAuthor").value = d.author || "";
+                    document.getElementById("bookYear").value = d.year || "";
+                    document.getElementById("bookCoverId").value = d.coverId || "";
+                    document.getElementById("bookCoverUrl").value = d.coverUrl || "";
+                    const lng = LANGS.includes(searchLang) ? searchLang : (LANGS.includes(d.language) ? d.language : "");
+                    if (lng) document.getElementById("bookLanguage").value = lng;
+                    box.innerHTML = `<div class="msg ok">Übernommen – unten speichern klicken.</div>`;
+                    searchPager.style.display = "none";
+                });
+                box.appendChild(btn);
+            });
+
+            updateSearchPager();
         }
 
+        /* ---------- Events ---------- */
         loginForm.addEventListener("submit", async (e) => {
             e.preventDefault();
             loginError.textContent = "";
             currentToken = document.getElementById("tokenInput").value.trim();
             try {
-                localStorage.setItem(TOKEN_KEY, currentToken);
+                lsSet(TOKEN_KEY, currentToken);
                 await loadApp();
                 startAutoRefresh();
             } catch {
                 stopAutoRefresh();
-                localStorage.removeItem(TOKEN_KEY);
+                lsRemove(TOKEN_KEY);
                 loginError.textContent = "Token ungültig oder Verbindung fehlgeschlagen.";
             }
         });
 
         document.getElementById("logoutBtn").addEventListener("click", () => {
             stopAutoRefresh();
-            localStorage.removeItem(TOKEN_KEY);
+            lsRemove(TOKEN_KEY);
             currentToken = "";
+            books = [];
             appView.style.display = "none";
             loginView.style.display = "block";
             document.getElementById("tokenInput").value = "";
@@ -755,8 +1178,7 @@
         });
 
         document.getElementById("searchBtn").addEventListener("click", () => {
-            const q = document.getElementById("searchQuery").value;
-            runBookSearch(q, 1);
+            runBookSearch(document.getElementById("searchQuery").value, 1);
         });
 
         document.getElementById("searchQuery").addEventListener("keydown", (e) => {
@@ -768,15 +1190,43 @@
 
         prevPageBtn.addEventListener("click", () => {
             if (currentSearchPage > 1) {
-                runBookSearch(lastSearchQuery, currentSearchPage - 1);
+                runBookSearch(lastSearchQuery, currentSearchPage - 1, lastSearchLang);
             }
         });
 
         nextPageBtn.addEventListener("click", () => {
             if (currentSearchPage < totalSearchPages) {
-                runBookSearch(lastSearchQuery, currentSearchPage + 1);
+                runBookSearch(lastSearchQuery, currentSearchPage + 1, lastSearchLang);
             }
         });
+
+        async function submitBook(payload, form, msg) {
+            try {
+                const data = await api(payload);
+                books = data.books || [];
+                form.reset();
+                document.getElementById("bookCoverId").value = "";
+                document.getElementById("bookCoverUrl").value = "";
+                renderAll();
+                msg.textContent = payload.status === "wish"
+                    ? "Wunsch gespeichert – es wurde Bescheid gegeben."
+                    : "Eintrag im Bücherlog gespeichert.";
+                msg.className = "msg ok";
+            } catch (err) {
+                if (err.status === 409 && err.data && err.data.duplicate && !payload.force) {
+                    const d = err.data.duplicate;
+                    const label = STATUS_LABEL[d.status] || d.status;
+                    if (confirm(`„${d.title}“ gibt es schon (${label}). Trotzdem noch einmal hinzufügen?`)) {
+                        return submitBook({ ...payload, force: true }, form, msg);
+                    }
+                    msg.textContent = "Nicht gespeichert – das Buch ist schon in der Liste.";
+                    msg.className = "msg err";
+                    return;
+                }
+                msg.textContent = "Speichern fehlgeschlagen.";
+                msg.className = "msg err";
+            }
+        }
 
         document.getElementById("bookForm").addEventListener("submit", async (e) => {
             e.preventDefault();
@@ -784,27 +1234,22 @@
             msg.textContent = "";
             msg.className = "msg";
 
-            const title = document.getElementById("bookTitle").value.trim();
-            const author = document.getElementById("bookAuthor").value.trim();
-            const year = document.getElementById("bookYear").value.trim();
-            const status = document.getElementById("bookStatus").value;
-            const note = document.getElementById("bookNote").value.trim();
-            const coverId = document.getElementById("bookCoverId").value.trim();
-
-            try {
-                const data = await api({ action: "add", title, author, year, status, note, coverId });
-                books = data.books || [];
-                e.target.reset();
-                document.getElementById("bookCoverId").value = "";
-                renderBooks();
-                msg.textContent = status === "wish"
-                    ? "Wunsch gespeichert und an Discord gesendet."
-                    : "Eintrag im Bücherlog gespeichert.";
-                msg.className = "msg ok";
-            } catch {
-                msg.textContent = "Speichern fehlgeschlagen.";
-                msg.className = "msg err";
-            }
+            const payload = {
+                action: "add",
+                title: document.getElementById("bookTitle").value.trim(),
+                author: document.getElementById("bookAuthor").value.trim(),
+                year: document.getElementById("bookYear").value.trim(),
+                language: document.getElementById("bookLanguage").value,
+                status: document.getElementById("bookStatus").value,
+                priority: document.getElementById("bookPriority").checked,
+                note: document.getElementById("bookNote").value.trim(),
+                coverId: document.getElementById("bookCoverId").value.trim(),
+                coverUrl: document.getElementById("bookCoverUrl").value.trim(),
+            };
+            const btn = document.getElementById("saveBookBtn");
+            btn.disabled = true;
+            await submitBook(payload, e.target, msg);
+            btn.disabled = false;
         });
 
         logSearchInput.addEventListener("input", (e) => {
@@ -832,10 +1277,30 @@
         });
 
         document.getElementById("cleanupReadBtn").addEventListener("click", async () => {
-            if (!confirm("Alle als 'Gelesen' markierten Bücher aus dem Log entfernen?")) return;
-            const data = await api({ action: "cleanup_read" });
-            books = data.books || [];
-            renderBooks();
+            if (!confirm("Alle als 'Gelesen' markierten Bücher aus dem Log entfernen?\n\nTipp: Vorher ein Backup herunterladen.")) return;
+            try {
+                const data = await api({ action: "cleanup_read" });
+                books = data.books || [];
+                renderAll();
+            } catch {
+                alert("Bereinigen fehlgeschlagen.");
+            }
+        });
+
+        document.getElementById("exportBtn").addEventListener("click", async () => {
+            try {
+                const data = await api(null, "?export=1");
+                const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+                const a = document.createElement("a");
+                a.href = URL.createObjectURL(blob);
+                a.download = `kindle-backup-${new Date().toISOString().slice(0, 10)}.json`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+            } catch {
+                alert("Backup fehlgeschlagen.");
+            }
         });
 
         if (currentToken) {
@@ -843,7 +1308,7 @@
                 .then(() => startAutoRefresh())
                 .catch(() => {
                     stopAutoRefresh();
-                    localStorage.removeItem(TOKEN_KEY);
+                    lsRemove(TOKEN_KEY);
                     loginView.style.display = "block";
                 });
         }
