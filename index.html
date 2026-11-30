@@ -478,7 +478,7 @@
         }
         .pullbar.open { transform: translateY(0); visibility: visible; transition: transform 0.2s steps(6), visibility 0s; }
         .pullbar.dragging { visibility: visible; transition: none; }
-        .pullbar-buttons { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.4rem; }
+        .pullbar-buttons { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.35rem; }
         .pullbar-buttons button {
             display: flex;
             flex-direction: column;
@@ -661,6 +661,52 @@
         }
         dialog::backdrop { background: rgba(0, 0, 0, 0.55); }
         .dialog-actions { display: flex; gap: 0.6rem; justify-content: flex-end; margin-top: 1rem; }
+
+        .ribbon {
+            position: absolute;
+            top: 0;
+            right: calc(var(--pad-x) + 3.6rem);
+            width: 1.55rem;
+            height: 2.35rem;
+            padding-top: 0.4rem;
+            display: flex;
+            justify-content: center;
+            background: var(--ink);
+            color: var(--paper);
+            font-family: var(--ui);
+            font-size: 0.7rem;
+            font-weight: 700;
+            clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
+            z-index: 3;
+            pointer-events: none;
+            transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .ribbon.empty { transform: translateY(-110%); }
+        body:not(.authed) .ribbon { display: none; }
+
+        .loadbar { height: 7px; border: 1px solid var(--ink); margin: 0.6rem 0 0; overflow: hidden; }
+        .loadbar[hidden] { display: none; }
+        .loadbar span { display: block; width: 28%; height: 100%; background: var(--ink); animation: loadSweep 1.1s steps(12) infinite; }
+        @keyframes loadSweep { from { transform: translateX(-100%); } to { transform: translateX(360%); } }
+
+        .shelf { margin: 0.3rem 0 1rem; }
+        .shelf-row { display: flex; align-items: flex-end; gap: 2px; padding: 0 0.5rem; border-bottom: 6px solid var(--ink); margin-bottom: 0.5rem; min-height: 2rem; overflow: hidden; }
+        .spine { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; justify-content: center; border: 1px solid var(--ink); border-bottom: 0; border-radius: 2px 2px 0 0; overflow: hidden; }
+        .spine span { writing-mode: vertical-rl; transform: rotate(180deg); font-family: var(--ui); font-size: 0.62rem; font-weight: 600; max-height: 100%; padding: 0.3rem 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+        .offline-banner { font-family: var(--ui); font-size: 0.8rem; border: 1px dashed var(--ink); border-radius: 0.4rem; padding: 0.45rem 0.7rem; margin: 0 0 0.8rem; }
+        .offline-banner[hidden] { display: none; }
+
+        .admin-panel { margin-top: 0.6rem; font-family: var(--ui); font-size: 0.82rem; border: 1px solid var(--line); border-radius: 0.4rem; padding: 0.5rem 0.7rem; }
+        .admin-panel[hidden] { display: none; }
+        .admin-panel .health-line { padding: 0.2rem 0; }
+        .admin-panel .health-head { font-weight: 700; font-size: 0.9rem; }
+        .admin-panel .row { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; flex-wrap: wrap; padding: 0.45rem 0; border-top: 1px solid var(--line); }
+        .admin-panel .row-actions { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+
+        .confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 55; }
+        .confetti i { position: absolute; top: 0; display: block; background: var(--ink); border: 1px solid var(--ink); }
+        .confetti i.hollow { background: transparent; }
     </style>
     <script>
         (function () {
@@ -689,6 +735,7 @@
                 <button type="button" class="btn-ghost" data-tool="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg><span>Suchen</span></button>
                 <button type="button" class="btn-ghost" data-tool="night"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg><span id="nightLabel">Dunkel</span></button>
                 <button type="button" class="btn-ghost" data-tool="sleep"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Sperren</span></button>
+                <button type="button" class="btn-ghost" data-tool="sound" id="toolSound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg><span id="soundLabel">Ton an</span></button>
                 <button type="button" class="btn-ghost" data-tool="logout" id="logoutBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H5v16h4"/><path d="M16 8l4 4-4 4"/><path d="M20 12H9"/></svg><span>Abmelden</span></button>
             </div>
             <div class="pullbar-meta" id="syncInfo"></div>
@@ -696,6 +743,7 @@
         <div class="pullscrim" id="pullscrim"></div>
         <div class="eink-flash" id="einkFlash"></div>
         <div class="sleep-screen" id="sleepScreen" aria-hidden="true" title="Zum Aufwecken tippen"><div class="sleep-inner" id="sleepInner"></div></div>
+        <div class="ribbon empty" id="ribbon" aria-hidden="true"><span id="ribbonCount">0</span></div>
         <div class="status-bar">
             <span class="term-tag">martin@nartim:~/kindle$ <span class="term-cursor">_</span></span>
             <span id="clock" aria-hidden="true"></span>
@@ -714,6 +762,7 @@
         </div>
 
         <div id="appView">
+            <div class="offline-banner" id="offlineBanner" hidden></div>
             <div class="greeting" id="greeting"></div>
 
             <details class="section" id="statsSection">
@@ -735,6 +784,7 @@
                         <input type="text" id="searchQuery" placeholder="Titel, Autor oder ISBN suchen...">
                         <button type="button" class="btn-ghost" id="searchBtn">Suchen</button>
                     </div>
+                    <div class="loadbar" id="loadbar" hidden><span></span></div>
                     <div class="search-results" id="searchResults"></div>
                     <div class="search-pager" id="searchPager" style="display:none;">
                         <button type="button" class="btn-ghost" id="prevPageBtn">Zurück</button>
@@ -836,7 +886,11 @@
                             <button type="button" class="btn-ghost" id="importBtn">Backup einlesen</button>
                             <input type="file" id="importFile" accept="application/json,.json" hidden>
                             <button type="button" class="btn-ghost" id="cleanupReadBtn">Gelesene bereinigen</button>
+                            <button type="button" class="btn-ghost" id="healthBtn">Systemstatus</button>
+                            <button type="button" class="btn-ghost" id="trashBtn">Papierkorb</button>
                         </div>
+                        <div class="admin-panel" id="healthPanel" hidden></div>
+                        <div class="admin-panel" id="trashPanel" hidden></div>
                     </details>
 
                     <div class="book-list" id="bookList"></div>
@@ -1024,7 +1078,14 @@
                 opts.method = "POST";
                 opts.body = JSON.stringify(payload);
             }
-            const res = await fetch(WORKER_URL + query, opts);
+            let res;
+            try {
+                res = await fetch(WORKER_URL + query, opts);
+            } catch {
+                const offlineErr = new Error("OFFLINE");
+                offlineErr.offline = true;
+                throw offlineErr;
+            }
             if (res.status === 401) {
                 throw new Error("UNAUTHORIZED");
             }
@@ -1037,6 +1098,136 @@
                 throw err;
             }
             return data;
+        }
+
+        const CACHE_KEY = "kindle_cache_v1";
+        const QUEUE_KEY = "kindle_queue_v1";
+        const QUEUEABLE = new Set(["add", "update_status", "update_note", "delete", "reread"]);
+        let offlineMode = false;
+
+        function readQueue() {
+            try {
+                const q = JSON.parse(lsGet(QUEUE_KEY) || "[]");
+                return Array.isArray(q) ? q : [];
+            } catch {
+                return [];
+            }
+        }
+
+        function writeQueue(q) {
+            if (q.length) lsSet(QUEUE_KEY, JSON.stringify(q));
+            else lsRemove(QUEUE_KEY);
+        }
+
+        function saveCache() {
+            lsSet(CACHE_KEY, JSON.stringify({ role: currentRole, books }));
+        }
+
+        function loadCache() {
+            try {
+                const c = JSON.parse(lsGet(CACHE_KEY) || "null");
+                return c && Array.isArray(c.books) ? c : null;
+            } catch {
+                return null;
+            }
+        }
+
+        function updateOfflineBanner() {
+            const el = document.getElementById("offlineBanner");
+            const n = readQueue().length;
+            el.hidden = !offlineMode;
+            el.textContent = n
+                ? `Offline – ${n} ${n === 1 ? "Änderung wird" : "Änderungen werden"} gesendet, sobald du wieder online bist.`
+                : "Offline – du siehst den zuletzt gespeicherten Stand. Neue Wünsche werden gesendet, sobald du wieder online bist.";
+        }
+
+        function applyOffline(p) {
+            const nowIso = new Date().toISOString();
+            const today = nowIso.slice(0, 10);
+            const queue = readQueue();
+            const isTmp = String(p.id || "").startsWith("tmp-");
+            if (p.action === "add") {
+                const tmpId = `tmp-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+                const status = currentRole === "mama" && p.status === "kindle" ? "wish" : p.status;
+                books.unshift({
+                    id: tmpId, title: p.title, author: p.author, year: p.year, note: p.note,
+                    language: p.language, priority: p.priority, coverId: p.coverId, coverUrl: p.coverUrl, link: p.link,
+                    status, kindleDate: status === "kindle" ? today : "", readDate: status === "read" ? today : "",
+                    reads: [], createdAt: nowIso, updatedAt: nowIso,
+                });
+                queue.push({ ...p, tmpId });
+            } else if (isTmp) {
+                const idx = queue.findIndex((q) => q.tmpId === p.id);
+                if (idx >= 0) {
+                    if (p.action === "delete") queue.splice(idx, 1);
+                    else if (p.action === "update_status") queue[idx].status = p.status;
+                    else if (p.action === "update_note") Object.assign(queue[idx], { note: p.note, language: p.language, priority: p.priority });
+                }
+            } else {
+                queue.push(p);
+            }
+
+            if (p.action === "update_status") {
+                books = books.map((b) => b.id !== p.id ? b : {
+                    ...b,
+                    status: p.status,
+                    kindleDate: p.status === "kindle" ? b.kindleDate || today : b.kindleDate,
+                    readDate: p.status === "read" ? b.readDate || today : "",
+                    updatedAt: nowIso,
+                });
+            } else if (p.action === "update_note") {
+                books = books.map((b) => b.id !== p.id ? b : {
+                    ...b,
+                    note: p.note,
+                    language: "language" in p ? p.language : b.language,
+                    priority: "priority" in p ? p.priority : b.priority,
+                    updatedAt: nowIso,
+                });
+            } else if (p.action === "delete") {
+                books = books.filter((b) => b.id !== p.id);
+            } else if (p.action === "reread") {
+                books = books.map((b) => b.id !== p.id ? b : {
+                    ...b,
+                    reads: [...(b.reads || []), b.readDate || today],
+                    status: "wish",
+                    kindleDate: "",
+                    readDate: "",
+                    updatedAt: nowIso,
+                });
+            }
+            writeQueue(queue);
+            saveCache();
+            return { books, offline: true };
+        }
+
+        async function send(payload) {
+            try {
+                return await api(payload);
+            } catch (err) {
+                if (!err.offline || !QUEUEABLE.has(payload.action)) throw err;
+                if (String(payload.id || "").startsWith("tmp-") && payload.action === "reread") throw err;
+                offlineMode = true;
+                const data = applyOffline(payload);
+                updateOfflineBanner();
+                return data;
+            }
+        }
+
+        async function flushQueue() {
+            const queue = readQueue();
+            let sent = 0;
+            while (queue.length) {
+                const { tmpId, ...payload } = queue[0];
+                try {
+                    await api(payload);
+                    sent++;
+                } catch (err) {
+                    if (err.offline || err.message === "UNAUTHORIZED" || err.status >= 500) break;
+                }
+                queue.shift();
+                writeQueue(queue);
+            }
+            return sent;
         }
 
         function coverSrc(b) {
@@ -1067,6 +1258,7 @@
             let html = "";
             if (b.language && LANG_BADGE[b.language]) html += `<span class="badge b-lang">${LANG_BADGE[b.language]}</span>`;
             if (b.priority) html += `<span class="badge b-wish">⭐ wichtig</span>`;
+            if (b.reads && b.reads.length) html += `<span class="badge b-lang">🔁 ${b.reads.length + 1}. Mal</span>`;
             return html;
         }
 
@@ -1084,23 +1276,53 @@
             return String(b.readDate || b.updatedAt || "");
         }
 
+        function readEvents() {
+            const list = [];
+            books.forEach((b) => {
+                if (b.status === "read") list.push({ book: b, date: readDateOf(b) });
+                (b.reads || []).forEach((d) => list.push({ book: b, date: String(d) }));
+            });
+            return list;
+        }
+
+        function hashOf(str) {
+            let h = 0;
+            for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
+            return h;
+        }
+
+        function renderShelf(events) {
+            if (!events.length) return "";
+            const sorted = events.slice().sort((a, b) => a.date.localeCompare(b.date));
+            const rows = [];
+            for (let i = 0; i < sorted.length; i += 8) rows.push(sorted.slice(i, i + 8));
+            const html = rows.map((row) => `<div class="shelf-row">${row.map((ev) => {
+                const h = hashOf(ev.book.id + ev.date);
+                const width = 1.1 + (h % 6) * 0.2;
+                const height = 5 + ((h >> 3) % 5) * 0.5;
+                const shade = 18 + ((h >> 6) % 50);
+                const ink = shade < 45 ? "#f4f2ec" : "#141414";
+                return `<span class="spine" title="${escapeHtml(ev.book.title)}" style="width:${width.toFixed(2)}rem;height:${height}rem;background:hsl(0 0% ${shade}%);color:${ink}"><span>${escapeHtml(ev.book.title)}</span></span>`;
+            }).join("")}</div>`).join("");
+            return `<div class="shelf" aria-label="Bücherregal">${html}</div>`;
+        }
+
         function renderMonthPanel() {
             const currentYear = String(new Date().getFullYear());
-            const readList = books.filter((b) => b.status === "read");
+            const events = readEvents();
             const years = [...new Set([
                 currentYear,
-                ...readList.map((b) => readDateOf(b).slice(0, 4)).filter((y) => /^\d{4}$/.test(y)),
+                ...events.map((ev) => ev.date.slice(0, 4)).filter((y) => /^\d{4}$/.test(y)),
             ])].sort().reverse();
             if (!years.includes(statsYear)) statsYear = currentYear;
 
             const perMonth = Array.from({ length: 12 }, () => []);
-            readList.forEach((b) => {
-                const d = readDateOf(b);
-                if (d.slice(0, 4) !== statsYear) return;
-                const m = parseInt(d.slice(5, 7), 10) - 1;
-                if (m >= 0 && m < 12) perMonth[m].push(b);
+            events.forEach((ev) => {
+                if (ev.date.slice(0, 4) !== statsYear) return;
+                const m = parseInt(ev.date.slice(5, 7), 10) - 1;
+                if (m >= 0 && m < 12) perMonth[m].push(ev);
             });
-            perMonth.forEach((list) => list.sort((a, b) => readDateOf(a).localeCompare(readDateOf(b))));
+            perMonth.forEach((list) => list.sort((a, b) => a.date.localeCompare(b.date)));
 
             const total = perMonth.reduce((sum, list) => sum + list.length, 0);
             const max = Math.max(1, ...perMonth.map((list) => list.length));
@@ -1111,7 +1333,7 @@
 
             const rows = perMonth.map((list, i) => {
                 const titles = list.length
-                    ? `<div class="month-titles">${list.map((b) => escapeHtml(b.title)).join(" · ")}</div>`
+                    ? `<div class="month-titles">${list.map((ev) => escapeHtml(ev.book.title)).join(" · ")}</div>`
                     : "";
                 return `
                     <div class="month-row">
@@ -1123,16 +1345,18 @@
 
             return `<div class="month-panel">
                 <div class="month-head">${yearControl}<span>· ${total} ${total === 1 ? "Buch" : "Bücher"} gelesen</span></div>
+                ${renderShelf(perMonth.flat())}
                 ${rows}
             </div>`;
         }
 
         function renderStats() {
             const year = String(new Date().getFullYear());
-            const readThisYear = books.filter((b) => b.status === "read" && readDateOf(b).slice(0, 4) === year).length;
+            const events = readEvents();
+            const readThisYear = events.filter((ev) => ev.date.slice(0, 4) === year).length;
             const wishCount = books.filter((b) => b.status === "wish").length;
             const kindleCount = books.filter((b) => b.status === "kindle").length;
-            const readTotal = books.filter((b) => b.status === "read").length;
+            const readTotal = events.length;
 
             document.getElementById("statsSummary").innerHTML =
                 `<span class="sum-text"><strong>${readThisYear}</strong> Bücher ${year} gelesen</span>`;
@@ -1268,6 +1492,7 @@
             const parts = [];
 
             if (currentRole === "admin") {
+                if (b.status === "read") parts.push(btn("🔁 Nochmal lesen", `rereadBook('${id}')`));
                 parts.push(`
                     <select aria-label="Status ändern" onchange="changeStatus('${id}', this.value)">
                         <option value="wish" ${b.status === "wish" ? "selected" : ""}>Wunsch</option>
@@ -1279,6 +1504,7 @@
                 parts.push(btn("Löschen", `deleteBook('${id}')`, "btn-danger"));
             } else {
                 if (b.status === "read") {
+                    parts.push(btn("🔁 Nochmal lesen", `rereadBook('${id}')`));
                     parts.push(btn("↩ Doch nicht gelesen", `changeStatus('${id}', '${b.kindleDate ? "kindle" : "wish"}')`));
                 } else {
                     parts.push(btn("✓ Gelesen", `changeStatus('${id}', 'read')`, "btn-ok"));
@@ -1333,13 +1559,18 @@
             renderStats();
             renderFresh();
             renderBooks();
+            updateRibbon();
+            if (currentToken) saveCache();
         }
 
         window.changeStatus = async (id, status) => {
+            const before = readEvents().length;
             try {
-                const data = await api({ action: "update_status", id, status });
+                const data = await send({ action: "update_status", id, status });
                 books = data.books || [];
                 renderAll();
+                playPage();
+                celebrate(before);
             } catch (e) {
                 alert("Fehler beim Aktualisieren des Status.");
                 renderAll();
@@ -1378,6 +1609,7 @@
                 priority: document.getElementById("editPriority").checked,
             };
             try {
+                const before = readEvents().length;
                 const payload = currentRole === "admin"
                     ? {
                         action: "edit_book",
@@ -1389,11 +1621,14 @@
                         kindleDate: document.getElementById("editKindleDate").value,
                     }
                     : { action: "update_note", ...common };
-                const data = await api(payload);
+                const data = await send(payload);
                 books = data.books || [];
                 editDialog.close();
                 renderAll();
-                if (data.notified && currentRole === "mama") showToast("Änderung gespeichert – Nückchen wurde benachrichtigt", "", null, 4000);
+                if (!celebrate(before)) {
+                    if (data.offline) showToast("Änderung gespeichert – wird gesendet, sobald du wieder online bist", "", null, 4000);
+                    else if (data.notified && currentRole === "mama") showToast("Änderung gespeichert – Nückchen wurde benachrichtigt", "", null, 4000);
+                }
             } catch {
                 msg.textContent = "Speichern fehlgeschlagen.";
             }
@@ -1408,7 +1643,23 @@
         }
 
         async function loadApp() {
-            const data = await api();
+            let data;
+            let flushed = 0;
+            try {
+                data = await api();
+            } catch (err) {
+                if (err.offline) {
+                    offlineMode = true;
+                    updateOfflineBanner();
+                }
+                throw err;
+            }
+            if (readQueue().length) {
+                flushed = await flushQueue();
+                data = await api();
+            }
+            offlineMode = false;
+            updateOfflineBanner();
             const role = data.role || "mama";
             const incoming = data.books || [];
             const unchanged = appView.style.display === "block"
@@ -1420,7 +1671,9 @@
             appView.style.display = "block";
             document.body.classList.add("authed");
             if (!unchanged) renderAll();
+            else saveCache();
             updateSyncInfo();
+            if (flushed) showToast(`${flushed} ${flushed === 1 ? "Änderung" : "Änderungen"} übertragen`, "", null, 3500);
         }
 
         async function refreshBooks() {
@@ -1518,6 +1771,16 @@
         }
 
         async function runBookSearch(query, page = 1, lang = null) {
+            const bar = document.getElementById("loadbar");
+            bar.hidden = false;
+            try {
+                return await runBookSearchCore(query, page, lang);
+            } finally {
+                bar.hidden = true;
+            }
+        }
+
+        async function runBookSearchCore(query, page = 1, lang = null) {
             const box = document.getElementById("searchResults");
             const q = String(query || "").trim();
             if (!q) return;
@@ -1620,6 +1883,10 @@
             document.body.classList.remove("authed");
             stopAutoRefresh();
             lsRemove(TOKEN_KEY);
+            lsRemove(CACHE_KEY);
+            lsRemove(QUEUE_KEY);
+            offlineMode = false;
+            updateOfflineBanner();
             currentToken = "";
             books = [];
             appView.style.display = "none";
@@ -1650,32 +1917,51 @@
             }
         });
 
+        function resetBookForm(form) {
+            form.reset();
+            delete bookLanguageEl.dataset.auto;
+            document.getElementById("bookCoverId").value = "";
+            document.getElementById("bookCoverUrl").value = "";
+            document.getElementById("bookLink").value = "";
+        }
+
         async function submitBook(payload, form, msg) {
+            const before = readEvents().length;
             try {
-                const data = await api(payload);
+                const data = await send(payload);
                 books = data.books || [];
-                form.reset();
-                delete bookLanguageEl.dataset.auto;
-                document.getElementById("bookCoverId").value = "";
-                document.getElementById("bookCoverUrl").value = "";
-                document.getElementById("bookLink").value = "";
+                resetBookForm(form);
                 renderAll();
+                playPage();
                 msg.textContent = "";
                 msg.className = "msg";
-                showToast(
-                    data.notified && currentRole === "mama"
+                const text = data.offline
+                    ? `„${payload.title}“ gespeichert – wird gesendet, sobald du wieder online bist`
+                    : data.notified && currentRole === "mama"
                         ? `„${payload.title}“ hinzugefügt – Nückchen wurde benachrichtigt`
-                        : `„${payload.title}“ hinzugefügt`,
-                    "", null, 4000
-                );
+                        : `„${payload.title}“ hinzugefügt`;
+                if (!celebrate(before)) showToast(text, "", null, 4000);
             } catch (err) {
                 if (err.status === 409 && err.data && err.data.duplicate && !payload.force) {
                     const d = err.data.duplicate;
+                    if (d.status === "read") {
+                        if (confirm(`„${d.title}“ hast du schon gelesen. Noch einmal lesen?`)) {
+                            if (await rereadBook(d.id)) {
+                                resetBookForm(form);
+                                msg.textContent = "";
+                                msg.className = "msg";
+                            }
+                            return;
+                        }
+                        msg.textContent = "Nicht gespeichert – das Buch ist schon in der Liste.";
+                        msg.className = "msg err";
+                        return;
+                    }
                     const label = STATUS_LABEL[d.status] || d.status;
                     if (confirm(`„${d.title}“ gibt es schon (${label}). Trotzdem noch einmal hinzufügen?`)) {
                         return submitBook({ ...payload, force: true }, form, msg);
                     }
-                    msg.textContent = "Nicht gespeichert – das Buch ist schon in der Liste.";
+                    msg.textContent = "Nicht ggespeichert – das Buch ist schon in der Liste.".replace("gespeichert","gespeichert");
                     msg.className = "msg err";
                     return;
                 }
@@ -1683,6 +1969,30 @@
                 msg.className = "msg err";
             }
         }
+
+        window.rereadBook = async (id) => {
+            const book = books.find((b) => b.id === id);
+            try {
+                const data = await send({ action: "reread", id });
+                books = data.books || [];
+                renderAll();
+                playPage();
+                const title = book ? book.title : "Das Buch";
+                const base = `„${title}“ steht wieder auf der Wunschliste`;
+                showToast(
+                    data.offline
+                        ? `${base} – wird gesendet, sobald du wieder online bist`
+                        : data.notified && currentRole === "mama"
+                            ? `${base} – Nückchen wurde benachrichtigt`
+                            : base,
+                    "", null, 4500
+                );
+                return true;
+            } catch {
+                alert("Das hat leider nicht geklappt.");
+                return false;
+            }
+        };
 
         document.getElementById("bookForm").addEventListener("submit", async (e) => {
             e.preventDefault();
@@ -1730,6 +2040,7 @@
                 btn.classList.add("active");
                 activeFilter = btn.dataset.filter;
                 renderBooks();
+                pageTurn();
             });
         });
 
@@ -1915,6 +2226,11 @@
             } else if (tool === "night") {
                 einkFlash();
                 toggleNight();
+            } else if (tool === "sound") {
+                soundOn = !soundOn;
+                lsSet(SOUND_KEY, soundOn ? "1" : "0");
+                updateSoundLabel();
+                playPage();
             }
         });
 
@@ -1963,10 +2279,11 @@
         async function commitDelete(entry) {
             clearTimeout(entry.timer);
             try {
-                const data = await api({ action: "delete", id: entry.id });
+                const data = await send({ action: "delete", id: entry.id });
                 books = data.books || [];
                 renderAll();
-                if (data.notified && currentRole === "mama") showToast("Nückchen wurde benachrichtigt", "", null, 3500);
+                if (data.offline) showToast("Gelöscht – wird gesendet, sobald du wieder online bist", "", null, 3500);
+                else if (data.notified && currentRole === "mama") showToast("Nückchen wurde benachrichtigt", "", null, 3500);
             } catch {
                 alert("Fehler beim Löschen.");
                 try { await loadApp(); } catch {}
@@ -2159,7 +2476,66 @@
             { month: 8, day: 15, text: "Feliz día de tu santo Mami 😘" },
             { month: 1, day: 6, text: "Felices Reyes 😘" },
             { month: 2, day: 2, text: "Heute ist Murmeltiertag! 😘" },
+            { month: 1, day: 1, text: "Frohes neues Jahr Mama 😘" },
+            { month: 2, day: 14, text: "Alles Liebe zum Valentinstag Mama 😘" },
+            { month: 4, day: 23, text: "Heute ist Welttag des Buches! 📚😘" },
+            { month: 12, day: 6, text: "Frohen Nikolaus Mama 😘" },
+            { month: 12, day: 31, text: "Guten Rutsch Mama 😘" },
         ];
+        const GREETINGS = {
+            morning: ["Guten Morgen Mama 😘", "Guten Morgen, Mami 😘", "Einen wunderschönen Morgen, Mama 😘", "Guten Morgen, liebste Mama 😘"],
+            noon: ["Hallo Mama 😘", "Hallo, liebste Mama 😘", "Schön, dass du da bist, Mama 😘", "Hallo Mami 😘"],
+            evening: ["Guten Abend Mama 😘", "Guten Abend, Mami 😘", "Einen gemütlichen Abend, Mama 😘", "Schönen Abend, liebste Mama 😘"],
+            night: ["Guten Abend Mama 😘", "Noch wach, Mama? 😘", "Schlaf gut, Mama 😘"],
+        };
+        const WEEKDAY_GREETINGS = {
+            0: "Schönen Sonntag, Mama 😘",
+            5: "Schönen Freitag, Mama 😘",
+            6: "Schönes Wochenende, Mama 😘",
+        };
+
+        function easterSunday(year) {
+            const a = year % 19;
+            const b = Math.floor(year / 100);
+            const c = year % 100;
+            const d = Math.floor(b / 4);
+            const e = b % 4;
+            const f = Math.floor((b + 8) / 25);
+            const g = Math.floor((b - f + 1) / 3);
+            const h = (19 * a + b - d - g + 15) % 30;
+            const i = Math.floor(c / 4);
+            const k = c % 4;
+            const l = (32 + 2 * e + 2 * i - h - k) % 7;
+            const m = Math.floor((a + 11 * h + 22 * l) / 451);
+            const month = Math.floor((h + l - 7 * m + 114) / 31);
+            const day = ((h + l - 7 * m + 114) % 31) + 1;
+            return new Date(year, month - 1, day);
+        }
+
+        function sameDay(a, b) {
+            return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+        }
+
+        function occasionFor(d) {
+            const month = d.getMonth() + 1;
+            const day = d.getDate();
+            const fixed = OCCASIONS.find((o) => o.month === month && o.day === day);
+            if (fixed) return fixed.text;
+            if (month === 5 && d.getDay() === 0 && day >= 8 && day <= 14) return "Alles Liebe zum Muttertag, liebste Mama 😘";
+            const easter = easterSunday(d.getFullYear());
+            const easterMonday = new Date(easter);
+            easterMonday.setDate(easter.getDate() + 1);
+            if (sameDay(d, easter) || sameDay(d, easterMonday)) return "Frohe Ostern Mama 😘";
+            const advent4 = new Date(d.getFullYear(), 11, 24);
+            advent4.setDate(24 - advent4.getDay());
+            for (let n = 1; n <= 4; n++) {
+                const advent = new Date(advent4);
+                advent.setDate(advent4.getDate() - 7 * (4 - n));
+                if (sameDay(d, advent)) return `Schönen ${n}. Advent Mama 😘`;
+            }
+            if (d.getDay() === 5 && day === 13) return "Freitag der 13. – dir passiert nichts, Mama 🍀😘";
+            return "";
+        }
         const NIGHT_START_HOUR = 21;
         const NIGHT_END_HOUR = 6;
         const previewParams = new URLSearchParams(location.search);
@@ -2176,15 +2552,16 @@
         function updateGreeting() {
             const el = document.getElementById("greeting");
             const d = momentNow();
-            const month = d.getMonth() + 1;
-            const day = d.getDate();
             const hour = d.getHours();
-            const occasion = OCCASIONS.find((o) => o.month === month && o.day === day);
-            let text;
-            if (occasion) text = occasion.text;
-            else if (hour >= 5 && hour < 11) text = "Guten Morgen Mama 😘";
-            else if (hour >= 11 && hour < 17) text = "Hallo Mama 😘";
-            else text = "Guten Abend Mama 😘";
+            const occasion = occasionFor(d);
+            let text = occasion;
+            if (!text) {
+                const period = hour >= 23 || hour < 5 ? "night" : hour < 11 ? "morning" : hour < 17 ? "noon" : "evening";
+                const pool = GREETINGS[period].slice();
+                const weekday = WEEKDAY_GREETINGS[d.getDay()];
+                if (weekday && (period === "morning" || period === "noon")) pool.push(weekday);
+                text = pool[hashOf(`${d.getFullYear()}-${d.getMonth()}-${d.getDate()}-${period}`) % pool.length];
+            }
             if (el.textContent !== text) el.textContent = text;
             el.classList.toggle("special", Boolean(occasion));
         }
@@ -2299,6 +2676,7 @@
             details.style.overflow = "hidden";
             let from;
             let to;
+            if (willOpen && details.classList.contains("section")) playPage(0.035);
             if (willOpen) {
                 details.open = true;
                 to = details.offsetHeight;
@@ -2359,10 +2737,253 @@
             if (!document.hidden) refreshBooks();
         });
 
+        const SOUND_KEY = "kindle_sound";
+        const MILESTONES = [10, 25, 50, 100, 150, 200, 300, 500];
+        let soundOn = lsGet(SOUND_KEY) !== "0";
+        let audioCtx = null;
+
+        function updateSoundLabel() {
+            document.getElementById("soundLabel").textContent = soundOn ? "Ton an" : "Ton aus";
+        }
+
+        function playPage(volume = 0.07) {
+            if (!soundOn) return;
+            try {
+                audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === "suspended") audioCtx.resume();
+                const dur = 0.3;
+                const rate = audioCtx.sampleRate;
+                const buffer = audioCtx.createBuffer(1, Math.floor(rate * dur), rate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < data.length; i++) {
+                    const t = i / data.length;
+                    const env = Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.15)), 2) * (1 - t);
+                    data[i] = (Math.random() * 2 - 1) * env;
+                }
+                const src = audioCtx.createBufferSource();
+                src.buffer = buffer;
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = "bandpass";
+                filter.Q.value = 0.7;
+                const t0 = audioCtx.currentTime;
+                filter.frequency.setValueAtTime(2800, t0);
+                filter.frequency.exponentialRampToValueAtTime(900, t0 + dur);
+                const gain = audioCtx.createGain();
+                gain.gain.value = volume;
+                src.connect(filter);
+                filter.connect(gain);
+                gain.connect(audioCtx.destination);
+                src.start();
+            } catch {}
+        }
+
+        function pageTurn() {
+            playPage();
+            bookListEl.animate(
+                [{ opacity: 0, transform: "translateX(26px)" }, { opacity: 1, transform: "translateX(0)" }],
+                { duration: 480, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
+            );
+        }
+
+        function updateRibbon() {
+            const n = books.filter((b) => b.status === "wish").length;
+            const ribbon = document.getElementById("ribbon");
+            document.getElementById("ribbonCount").textContent = n > 99 ? "99+" : String(n);
+            ribbon.classList.toggle("empty", n === 0);
+            ribbon.title = `${n} ${n === 1 ? "Wunsch" : "Wünsche"} offen`;
+        }
+
+        function confetti() {
+            const host = document.createElement("div");
+            host.className = "confetti";
+            screenEl.appendChild(host);
+            const height = screenEl.clientHeight;
+            const width = screenEl.clientWidth;
+            for (let i = 0; i < 48; i++) {
+                const piece = document.createElement("i");
+                const size = 6 + Math.random() * 7;
+                piece.style.width = `${size}px`;
+                piece.style.height = `${Math.random() < 0.5 ? size : size * 0.4}px`;
+                piece.style.left = `${Math.random() * width}px`;
+                if (i % 3 === 0) piece.className = "hollow";
+                if (i % 4 === 0) piece.style.borderRadius = "50%";
+                host.appendChild(piece);
+                const drift = (Math.random() - 0.5) * 140;
+                piece.animate(
+                    [
+                        { transform: "translate(0, -20px) rotate(0deg)", opacity: 1 },
+                        { transform: `translate(${drift}px, ${height + 30}px) rotate(${Math.random() * 720 - 360}deg)`, opacity: 1 },
+                    ],
+                    { duration: 2200 + Math.random() * 1800, delay: Math.random() * 500, easing: "cubic-bezier(0.3, 0.1, 0.5, 1)", fill: "forwards" }
+                );
+            }
+            setTimeout(() => host.remove(), 4800);
+        }
+
+        function celebrate(before) {
+            const after = readEvents().length;
+            const reached = MILESTONES.filter((m) => before < m && after >= m).pop();
+            if (!reached) return false;
+            showToast(
+                currentRole === "mama"
+                    ? `🎉 ${reached} Bücher gelesen – Glückwunsch, Mama 😘`
+                    : `🎉 ${reached} Bücher gelesen`,
+                "", null, 6000
+            );
+            confetti();
+            return true;
+        }
+
+        function showCached() {
+            const c = loadCache();
+            if (!c) return false;
+            currentRole = c.role || "mama";
+            books = c.books;
+            offlineMode = true;
+            loginView.style.display = "none";
+            appView.style.display = "block";
+            document.body.classList.add("authed");
+            renderAll();
+            updateOfflineBanner();
+            return true;
+        }
+
+        function formatStamp(iso) {
+            const d = new Date(iso);
+            if (Number.isNaN(d.getTime())) return "unbekannt";
+            return `${d.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" })}, ${d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })} Uhr`;
+        }
+
+        function formatDay(iso) {
+            const d = new Date(iso);
+            return Number.isNaN(d.getTime()) ? "unbekannt" : d.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
+        }
+
+        async function runHealth() {
+            const panel = document.getElementById("healthPanel");
+            panel.hidden = false;
+            panel.innerHTML = `<div class="health-line">Prüfe …</div>`;
+            try {
+                const h = await api({ action: "health" });
+                const problems = [];
+                const ageDays = (iso) => (Date.now() - new Date(iso).getTime()) / 86400000;
+                if (!h.webhook) problems.push("Discord-Webhook fehlt");
+                if (!h.mamaToken) problems.push("Mama-Token fehlt");
+                if (!h.lastBackup) problems.push("Es wurde noch kein Discord-Backup gesendet");
+                else if (!h.lastBackup.ok) problems.push(`Letztes Discord-Backup fehlgeschlagen${h.lastBackup.error ? `: ${h.lastBackup.error}` : ""}`);
+                else if (ageDays(h.lastBackup.at) > 40) problems.push("Letztes Discord-Backup ist älter als 40 Tage – Cron-Trigger prüfen");
+                if (h.lastNotify && !h.lastNotify.ok) problems.push("Letzte Discord-Benachrichtigung ist fehlgeschlagen");
+                const backupLine = h.lastBackup
+                    ? `${h.lastBackup.ok ? "✅" : "⚠️"} Letztes Discord-Backup: ${escapeHtml(formatStamp(h.lastBackup.at))} (${escapeHtml(h.lastBackup.source)}, ${h.lastBackup.count} Bücher)`
+                    : "⚠️ Letztes Discord-Backup: noch keines";
+                const notifyLine = h.lastNotify
+                    ? `${h.lastNotify.ok ? "✅" : "⚠️"} Letzte Benachrichtigung: ${escapeHtml(formatStamp(h.lastNotify.at))}`
+                    : "Letzte Benachrichtigung: noch keine";
+                panel.innerHTML = `
+                    <div class="health-line health-head">${problems.length ? "⚠️ Bitte prüfen" : "✅ Alles in Ordnung"}</div>
+                    ${problems.map((p) => `<div class="health-line">⚠️ ${escapeHtml(p)}</div>`).join("")}
+                    <div class="health-line">📚 ${h.books} Bücher · 🗑️ ${h.trash} im Papierkorb</div>
+                    <div class="health-line">${backupLine}</div>
+                    <div class="health-line">🗄️ Letztes Tages-Backup im Speicher: ${h.lastDaily ? escapeHtml(formatDay(h.lastDaily)) : "keines"}</div>
+                    <div class="health-line">${notifyLine}</div>
+                    <div class="health-line">🔗 Discord-Webhook: ${h.webhook ? "eingerichtet" : "fehlt"} · eigener Backup-Kanal: ${h.backupWebhook ? "ja" : "nein"} · Mama-Token: ${h.mamaToken ? "gesetzt" : "fehlt"}</div>`;
+            } catch (err) {
+                panel.innerHTML = `<div class="health-line">⚠️ Status konnte nicht geladen werden${err.offline ? " (offline)" : ""}.</div>`;
+            }
+        }
+
+        function renderTrash(list, days) {
+            const panel = document.getElementById("trashPanel");
+            panel.hidden = false;
+            if (!list.length) {
+                panel.innerHTML = `<div class="health-line">Der Papierkorb ist leer.</div>`;
+                return;
+            }
+            panel.innerHTML = `<div class="health-line">Gelöschte Bücher bleiben ${days} Tage erhalten.</div>`
+                + list.map((t) => `
+                    <div class="row">
+                        <span><strong>${escapeHtml(t.title)}</strong><br><span class="book-meta">${escapeHtml(t.author || "Unbekannter Autor")} · gelöscht am ${escapeHtml(formatDay(t.deletedAt))} von ${t.deletedBy === "mama" ? "Mama" : "Admin"}</span></span>
+                        <span class="row-actions">
+                            <button type="button" class="btn-ghost" data-trash="restore" data-id="${escapeHtml(t.id)}">Wiederherstellen</button>
+                            <button type="button" class="btn-danger" data-trash="purge" data-id="${escapeHtml(t.id)}">Endgültig löschen</button>
+                        </span>
+                    </div>`).join("")
+                + `<div class="row"><button type="button" class="btn-danger" data-trash="empty">Papierkorb leeren</button></div>`;
+        }
+
+        async function loadTrash() {
+            const panel = document.getElementById("trashPanel");
+            panel.hidden = false;
+            panel.innerHTML = `<div class="health-line">Lade …</div>`;
+            try {
+                const data = await api({ action: "trash_list" });
+                renderTrash(data.trash || [], data.days || 30);
+            } catch {
+                panel.innerHTML = `<div class="health-line">⚠️ Papierkorb konnte nicht geladen werden.</div>`;
+            }
+        }
+
+        document.getElementById("healthBtn").addEventListener("click", runHealth);
+
+        document.getElementById("trashBtn").addEventListener("click", () => {
+            const panel = document.getElementById("trashPanel");
+            if (!panel.hidden) {
+                panel.hidden = true;
+                return;
+            }
+            loadTrash();
+        });
+
+        document.getElementById("trashPanel").addEventListener("click", async (e) => {
+            const btn = e.target.closest("[data-trash]");
+            if (!btn) return;
+            const kind = btn.dataset.trash;
+            const id = btn.dataset.id || "";
+            try {
+                if (kind === "restore") {
+                    const data = await api({ action: "trash_restore", id });
+                    books = data.books || books;
+                    renderAll();
+                    renderTrash(data.trash || [], 30);
+                    showToast("Buch wiederhergestellt", "", null, 3000);
+                } else if (kind === "purge") {
+                    if (!confirm("Dieses Buch endgültig löschen?")) return;
+                    const data = await api({ action: "trash_purge", id });
+                    renderTrash(data.trash || [], 30);
+                } else if (kind === "empty") {
+                    if (!confirm("Den gesamten Papierkorb endgültig leeren?")) return;
+                    const data = await api({ action: "trash_purge" });
+                    renderTrash(data.trash || [], 30);
+                }
+            } catch {
+                alert("Das hat leider nicht geklappt.");
+            }
+        });
+
+        window.addEventListener("online", () => refreshBooks());
+        window.addEventListener("offline", () => {
+            if (currentToken) {
+                offlineMode = true;
+                updateOfflineBanner();
+            }
+        });
+
+        updateSoundLabel();
+
+        if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+            window.addEventListener("load", () => {
+                navigator.serviceWorker.register("sw.js").catch(() => {});
+            });
+        }
+
         if (currentToken) {
             loadApp()
                 .then(() => startAutoRefresh())
-                .catch(() => {
+                .catch((err) => {
+                    if (err && err.offline && showCached()) {
+                        startAutoRefresh();
+                        return;
+                    }
                     stopAutoRefresh();
                     lsRemove(TOKEN_KEY);
                     loginView.style.display = "block";
