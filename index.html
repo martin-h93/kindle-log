@@ -2302,8 +2302,8 @@
             const drop = Math.min(Math.abs(to - from), isSection ? 140 : 40);
             const fades = [...details.children].filter((el) => el !== details.firstElementChild).map((el) => el.animate(
                 willOpen
-                    ? [{ opacity: 0, transform: `translateY(-${drop}px)` }, { opacity: 1, transform: "translateY(0)" }]
-                    : [{ opacity: 1, transform: "translateY(0)" }, { opacity: 0, transform: `translateY(-${drop}px)` }],
+                    ? [{ opacity: 0, transform: `translateY(-${drop}px)`, clipPath: `inset(${drop}px 0 0 0)` }, { opacity: 1, transform: "translateY(0)", clipPath: "inset(0px 0 0 0)" }]
+                    : [{ opacity: 1, transform: "translateY(0)", clipPath: "inset(0px 0 0 0)" }, { opacity: 0, transform: `translateY(-${drop}px)`, clipPath: `inset(${drop}px 0 0 0)` }],
                 { duration, easing, fill: "both" }
             ));
             const anim = details.animate(
