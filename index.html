@@ -101,7 +101,7 @@
             display: flex;
             justify-content: center;
             align-items: flex-start;
-            padding: 1.5rem 0.9rem 4rem;
+            padding: 1.5rem 0.9rem 1.5rem;
             overflow-x: hidden;
         }
         body::before, body::after {
@@ -131,15 +131,15 @@
             body, body::before, body::after { animation: none; }
         }
 
-        :root { --screen-h: clamp(28rem, calc(100vh - 10.5rem), 34rem); }
+        :root { --screen-h: clamp(26rem, 78vh, 60rem); }
         @supports (height: 100dvh) {
-            :root { --screen-h: clamp(28rem, calc(100dvh - 10.5rem), 34rem); }
+            :root { --screen-h: clamp(26rem, 78dvh, 60rem); }
         }
 
         .shell {
             position: relative;
             width: 100%;
-            max-width: 30rem;
+            max-width: 780px;
             background: linear-gradient(160deg, #2b2b2e 0%, #18181a 100%);
             border-radius: 2.2rem;
             padding: 1.3rem 1.3rem 3.2rem;
@@ -566,53 +566,18 @@
             inset: 0;
             z-index: 40;
             background: var(--paper);
-            align-items: center;
-            justify-content: center;
-            text-align: center;
-            padding: 1.2rem;
+            overflow: hidden;
             cursor: pointer;
         }
         body.sleeping .screen > *:not(.sleep-screen):not(.eink-flash) { display: none !important; }
-        body.sleeping .sleep-screen { display: flex; }
+        body.sleeping .sleep-screen { display: block; }
         .eink-flash { z-index: 50; }
-        .sleep-inner {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 0.8rem;
-            width: 100%;
-            max-width: 22rem;
-            height: 100%;
-            min-height: 0;
-        }
-        .sleep-label { flex: 0 0 auto; font-family: var(--ui); font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-3); }
-        .sleep-cover {
-            flex: 0 0 auto;
-            height: 46%;
-            width: auto;
-            aspect-ratio: 2 / 3;
-            object-fit: cover;
-            border: 2px solid var(--ink);
-            background: var(--paper-2);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 3rem;
-        }
-        .sleep-title {
-            flex: 0 0 auto;
-            max-width: 100%;
-            font-size: 1.3rem;
-            font-weight: 700;
-            line-height: 1.25;
-            display: -webkit-box;
-            -webkit-line-clamp: 2;
-            -webkit-box-orient: vertical;
-            overflow: hidden;
-        }
-        .sleep-author { flex: 0 0 auto; max-width: 100%; font-style: italic; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .sleep-hint { flex: 0 0 auto; font-family: var(--ui); font-size: 0.75rem; color: var(--ink-3); margin-top: 0.4rem; }
+        .sleep-inner { position: absolute; inset: 0; }
+        .sleep-cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+        .sleep-bg { display: none; position: absolute; inset: -12%; width: 124%; height: 124%; object-fit: cover; filter: blur(22px) brightness(0.9); }
+        .sleep-inner.wide .sleep-bg { display: block; }
+        .sleep-inner.wide .sleep-cover { object-fit: contain; }
+        .sleep-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 5rem; }
 
         .greeting { font-size: 1.7rem; font-weight: 700; line-height: 1.3; margin-bottom: 1.1rem; }
         .greeting:empty { display: none; }
@@ -713,7 +678,7 @@
         </div>
         <div class="pullscrim" id="pullscrim"></div>
         <div class="eink-flash" id="einkFlash"></div>
-        <div class="sleep-screen" id="sleepScreen" aria-hidden="true"><div class="sleep-inner" id="sleepInner"></div></div>
+        <div class="sleep-screen" id="sleepScreen" aria-hidden="true" title="Zum Aufwecken tippen"><div class="sleep-inner" id="sleepInner"></div></div>
         <div class="status-bar">
             <span class="term-tag">martin@nartim:~/kindle$ <span class="term-cursor">_</span></span>
             <span id="clock" aria-hidden="true"></span>
@@ -808,6 +773,7 @@
                         </details>
                         <input type="hidden" id="bookCoverId">
                         <input type="hidden" id="bookCoverUrl">
+                        <input type="hidden" id="bookLink">
                         <div class="form-full">
                             <button type="submit" id="saveBookBtn">Eintrag speichern</button>
                             <div class="msg" id="formMsg"></div>
@@ -1501,6 +1467,7 @@
                     coverUrl: thumb.replace(/^http:/, "https:").replace("&edge=curl", ""),
                     coverId: "",
                     language: v.language || "",
+                    link: it.id ? `https://books.google.com/books?id=${encodeURIComponent(it.id)}` : "",
                 });
             });
             const total = Number(json.totalItems || 0);
@@ -1523,6 +1490,7 @@
                 coverUrl: "",
                 coverId: d.cover_i ? String(d.cover_i) : "",
                 language: "",
+                link: /^\/works\/OL\d+W$/.test(d.key || "") ? `https://openlibrary.org${d.key}` : "",
             })).filter((i) => i.title);
             const totalPages = numFound > 0
                 ? Math.max(1, Math.ceil(numFound / SEARCH_LIMIT))
@@ -1594,6 +1562,7 @@
                     document.getElementById("bookYear").value = d.year || "";
                     document.getElementById("bookCoverId").value = d.coverId || "";
                     document.getElementById("bookCoverUrl").value = d.coverUrl || "";
+                    document.getElementById("bookLink").value = d.link || "";
                     const userPicked = LANGS.includes(searchLang);
                     const picked = userPicked ? searchLang : (LANGS.includes(d.language) ? d.language : "");
                     if (picked) {
@@ -1670,6 +1639,7 @@
                 delete bookLanguageEl.dataset.auto;
                 document.getElementById("bookCoverId").value = "";
                 document.getElementById("bookCoverUrl").value = "";
+                document.getElementById("bookLink").value = "";
                 renderAll();
                 msg.textContent = payload.status === "wish"
                     ? "Wunsch gespeichert – es wurde Bescheid gegeben."
@@ -1708,6 +1678,7 @@
                 note: document.getElementById("bookNote").value.trim(),
                 coverId: document.getElementById("bookCoverId").value.trim(),
                 coverUrl: document.getElementById("bookCoverUrl").value.trim(),
+                link: document.getElementById("bookLink").value.trim(),
             };
             const btn = document.getElementById("saveBookBtn");
             btn.disabled = true;
@@ -2060,36 +2031,55 @@
         });
 
         function pickSleepBook() {
-            const onKindle = books
+            const withCover = books.filter((b) => sleepCoverUrls(b).big);
+            const onKindle = withCover
                 .filter((b) => b.status === "kindle")
                 .sort((a, b) => String(b.kindleDate || "").localeCompare(String(a.kindleDate || "")))
                 .slice(0, 5);
-            const pool = onKindle.length ? onKindle : books.filter((b) => coverSrc(b)).slice(0, 5);
+            const pool = onKindle.length ? onKindle : withCover.slice(0, 5);
             return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
         }
 
-        function sleepCoverUrl(b) {
-            if (!b) return "";
-            if (b.coverUrl) return b.coverUrl;
-            if (b.coverId) return `https://covers.openlibrary.org/b/id/${encodeURIComponent(b.coverId)}-L.jpg`;
-            return "";
+        function sleepCoverUrls(b) {
+            if (!b) return { big: "", small: "" };
+            if (b.coverUrl) {
+                const big = b.coverUrl.replace(/zoom=\d/, "zoom=3");
+                return { big, small: b.coverUrl };
+            }
+            if (b.coverId) {
+                const id = encodeURIComponent(b.coverId);
+                return {
+                    big: `https://covers.openlibrary.org/b/id/${id}-L.jpg`,
+                    small: `https://covers.openlibrary.org/b/id/${id}-M.jpg`,
+                };
+            }
+            return { big: "", small: "" };
         }
 
         function enterSleep() {
             if (sleeping || !canPull()) return;
             setPull(false);
             if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-            const b = pickSleepBook();
-            const src = sleepCoverUrl(b);
-            const cover = src
-                ? `<img class="sleep-cover" src="${escapeHtml(src)}" alt="" onerror="this.outerHTML='<div class=sleep-cover>📖</div>'">`
-                : `<div class="sleep-cover">📖</div>`;
-            sleepInner.innerHTML = `
-                <div class="sleep-label">${b && b.status === "kindle" ? "Gerade auf deinem Kindle" : "Mi Biblioteca"}</div>
-                ${cover}
-                ${b ? `<div class="sleep-title">${escapeHtml(b.title)}</div><div class="sleep-author">${escapeHtml(b.author || "")}</div>` : ""}
-                <div class="sleep-hint">Zum Aufwecken tippen</div>
-            `;
+            const wide = screenEl.clientWidth / screenEl.clientHeight > 0.85;
+            const urls = sleepCoverUrls(pickSleepBook());
+            sleepInner.className = wide ? "sleep-inner wide" : "sleep-inner";
+            if (urls.big) {
+                sleepInner.innerHTML = `<img class="sleep-bg" src="${escapeHtml(urls.big)}" alt=""><img class="sleep-cover" src="${escapeHtml(urls.big)}" alt="">`;
+                const bg = sleepInner.querySelector(".sleep-bg");
+                const main = sleepInner.querySelector(".sleep-cover");
+                let triedSmall = false;
+                main.addEventListener("error", () => {
+                    if (!triedSmall && urls.small && urls.small !== urls.big) {
+                        triedSmall = true;
+                        main.src = urls.small;
+                        bg.src = urls.small;
+                    } else {
+                        sleepInner.innerHTML = `<div class="sleep-empty">📖</div>`;
+                    }
+                });
+            } else {
+                sleepInner.innerHTML = `<div class="sleep-empty">📖</div>`;
+            }
             sleepScroll = screenScroll.scrollTop;
             sleeping = true;
             document.body.classList.add("sleeping");
